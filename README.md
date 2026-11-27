@@ -1,14 +1,14 @@
 # Komono
-Nintendo Switch 1/2向け、KonomiTVクライアントアプリ。
+Nintendo Switch 1/2 (HomeBrew)向け、KonomiTVクライアントアプリ。
 
 ## 初期バージョンで実装予定の機能
 - 本家KonomiTVに似た操作感のある、SwitchライクのUI
   - UIライブラリにはBorealisを使用
 - 各チャンネルのライブストリーミング
-  - 端末で利用可能な場合、MPEG 2 / H.264 / HEVCのハードウェアデコードに対応する
+  - 端末で使用可能な場合、MPEG 2 / H.264 / HEVCのハードウェアデコードに対応する
 
 ### 今後実装機能の機能
-- 録画再生
+- 録画ビデオ再生
 - キャプチャ取得
 - 番組表
 - "弾幕"対応
