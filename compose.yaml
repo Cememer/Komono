@@ -1,0 +1,20 @@
+# 開発用コンテナ
+#   ビルド環境の作成: docker compose build
+#   シェルに入る    : docker compose run --rm switch
+#   コマンド実行    : docker compose run --rm switch <command>
+services:
+  switch:
+    build:
+      context: docker/switch
+      args:
+        DEVKITA64_TAG: ${DEVKITA64_TAG:-latest}
+    image: komono/switch-dev:latest
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+      - ccache:/ccache
+    tty: true
+    stdin_open: true
+
+volumes:
+  ccache:
