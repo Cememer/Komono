@@ -29,3 +29,21 @@ Nintendo Switch 1/2 (HomeBrew)向け、KonomiTVクライアントアプリ。
 - [dragonflylee/Switchfin](https://github.com/dragonflylee/switchfin)
   - JellyfinのSwitch版クライアント
   - FFmpeg/libmpvの実装
+
+## 開発環境
+Docker / Docker Composeでビルド環境を用意しています。ベースは [devkitpro/devkita64](https://hub.docker.com/r/devkitpro/devkita64) です。
+
+```sh
+# ビルド環境の作成
+docker compose build
+
+# コンテナのシェルに入る (リポジトリは /workspace にマウントされる)
+docker compose run --rm switch
+
+# コマンドを直接実行する
+docker compose run --rm switch make
+```
+
+ベースイメージのタグを固定したい場合は、環境変数 `DEVKITA64_TAG` で指定できます。
+
+FFmpeg / libmpvは、ハードウェアデコード対応とライセンス(LGPL構成)を考慮して別途ビルドする予定のため、現時点のイメージには含まれていません。
