@@ -2,6 +2,7 @@
 #   ビルド環境の作成: docker compose build
 #   シェルに入る    : docker compose run --rm switch   (Switch 1)
 #                     docker compose run --rm switch2  (Switch 2)
+#                     docker compose run --rm desktop  (PC / Linux)
 #   コマンド実行    : docker compose run --rm <service> <command>
 x-workspace: &workspace
   working_dir: /workspace
@@ -29,6 +30,25 @@ services:
       additional_contexts:
         switch-base: service:switch
     image: komono/switch2-dev:latest
+
+  # PC (Linux)。UI / API の開発用
+  #   Windows (Docker Desktop + WSL2) では WSLg を使ってウィンドウを表示する。
+  #   Linux ホストでは WSLG_DIR を空のディレクトリにし、X11_UNIX_DIR=/tmp/.X11-unix を指定する。
+  desktop:
+    <<: *workspace
+    build:
+      context: docker/desktop
+    image: komono/desktop-dev:latest
+    environment:
+      DISPLAY: ${DISPLAY:-:0}
+      WAYLAND_DISPLAY: ${WAYLAND_DISPLAY:-wayland-0}
+      XDG_RUNTIME_DIR: /mnt/wslg/runtime-dir
+      PULSE_SERVER: /mnt/wslg/PulseServer
+    volumes:
+      - .:/workspace
+      - ccache:/ccache
+      - ${WSLG_DIR:-/run/desktop/mnt/host/wslg}:/mnt/wslg
+      - ${X11_UNIX_DIR:-/run/desktop/mnt/host/wslg/.X11-unix}:/tmp/.X11-unix
 
 volumes:
   ccache:
