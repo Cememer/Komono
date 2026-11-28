@@ -1,0 +1,12 @@
+<!-- メイン画面。M0 時点ではタイトル・フッターだけの空の画面 -->
+<brls:AppletFrame
+    footerHidden="false">
+
+    <brls:Box
+        title="@i18n/komono/app/title"
+        width="auto"
+        height="auto"
+        axis="column"
+        grow="1.0" />
+
+</brls:AppletFrame>
