@@ -47,7 +47,7 @@
 *.pdb
 
 # Kernel Module Compile Results
-*.mod*
+*.mod.c
 *.cmd
 .tmp_versions/
 modules.order
@@ -140,3 +140,35 @@ vcpkg_installed/
 .mcp.json
 tmpwork
 build/
+
+### Komono ###
+# ビルド出力 (CMake プリセット以外の場所でビルドした場合も含む)
+out/
+cmake-build-*/
+*.nro
+*.nacp
+*.nso
+*.npdm
+*.lst
+
+# ログ・クラッシュダンプ (borealis -o / nxlink / dbus / ccache など)
+*.log
+logs/
+core
+core.[0-9]*
+vgcore.*
+crash_*.txt
+
+# エディタ・IDE
+.vscode/
+.idea/
+.cache/
+*.swp
+*~
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# Claude Code のローカル設定
+.claude/settings.local.json
