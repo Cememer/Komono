@@ -1,20 +1,34 @@
 # 開発用コンテナ
 #   ビルド環境の作成: docker compose build
-#   シェルに入る    : docker compose run --rm switch
-#   コマンド実行    : docker compose run --rm switch <command>
+#   シェルに入る    : docker compose run --rm switch   (Switch 1)
+#                     docker compose run --rm switch2  (Switch 2)
+#   コマンド実行    : docker compose run --rm <service> <command>
+x-workspace: &workspace
+  working_dir: /workspace
+  volumes:
+    - .:/workspace
+    - ccache:/ccache
+  tty: true
+  stdin_open: true
+
 services:
+  # Switch 1 (libnx)
   switch:
+    <<: *workspace
     build:
       context: docker/switch
       args:
         DEVKITA64_TAG: ${DEVKITA64_TAG:-latest}
     image: komono/switch-dev:latest
-    working_dir: /workspace
-    volumes:
-      - .:/workspace
-      - ccache:/ccache
-    tty: true
-    stdin_open: true
+
+  # Switch 2 (libounce / kaiHEN)。switch のイメージを土台にする
+  switch2:
+    <<: *workspace
+    build:
+      context: docker/switch2
+      additional_contexts:
+        switch-base: service:switch
+    image: komono/switch2-dev:latest
 
 volumes:
   ccache:
