@@ -136,4 +136,7 @@ vcpkg_installed/
 
 # End of https://www.toptal.com/developers/gitignore/api/cmake,vcpkg,c,c++,macos
 
+.env
+.mcp.json
 tmpwork
+build/
