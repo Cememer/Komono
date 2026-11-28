@@ -23,6 +23,10 @@ Nintendo Switch 1/2 (HomeBrew)向け、KonomiTVクライアントアプリ。
   - SwitchライクのUIにする
 - libmpv / FFmpeg (Switch対応)
 
+## Credits (使用ライブラリ)
+- [xfangfang/borealis](https://github.com/xfangfang/borealis) (Apache License 2.0)
+  - SwitchライクのUIライブラリ
+
 ## Credits (参考アプリ)
 ハードウェアデコードやUIの処理は、既存のSwitchメディアアプリを参考にしています。
 
@@ -37,6 +41,7 @@ Docker / Docker Composeでビルド環境を用意しています。ベースは
 | --- | --- | --- |
 | `switch` | Switch 1 | devkitA64 + libnx + portlibs |
 | `switch2` | Switch 2 (kaiHEN) | `switch` + [ounce-devkit](https://github.com/ouncebrew/ounce-devkit) (libounce / OunceVK / libkaihen) |
+| `desktop` | PC (Linux) | Debian + GLFW / OpenGL。UI・API の開発用 |
 
 ```sh
 # ビルド環境の作成
@@ -51,6 +56,32 @@ docker compose run --rm switch make
 ```
 
 ベースイメージのタグを固定したい場合は、環境変数 `DEVKITA64_TAG` で指定できます。
+
+### ビルド
+UIライブラリの [Borealis](https://github.com/xfangfang/borealis) はサブモジュールとして `library/borealis` に置いています。クローン後に取得してください。PC版はBorealis内のGLFWも使います。
+
+```sh
+git submodule update --init library/borealis
+git -C library/borealis submodule update --init library/lib/extern/glfw
+```
+
+CMakeのプリセットでビルドします。成果物は `build/<プリセット名>/` に出力されます。
+
+```sh
+# Switch 1: build/switch/komono.nro
+docker compose run --rm switch bash -c "cmake --preset switch && cmake --build --preset switch"
+
+# PC (Linux): build/desktop/komono
+docker compose run --rm desktop bash -c "cmake --preset desktop && cmake --build --preset desktop"
+```
+
+PC版は、ビルドディレクトリを作業ディレクトリにして実行します。WindowsではDocker Desktop (WSL2) のWSLgを通してウィンドウが表示されます。コンテナにはD-Busのセッションバスが無いため、`dbus-run-session` 経由で起動します。
+
+```sh
+docker compose run --rm -w /workspace/build/desktop desktop dbus-run-session -- ./komono
+```
+
+Linuxホストで表示する場合は、`X11_UNIX_DIR=/tmp/.X11-unix` と、`WSLG_DIR` に空のディレクトリを指定してください。
 
 ### Switch 2向けのビルド
 Switch 2では、libnxの代わりにlibnx互換の `libounce` にリンクします。Makefileでは `include` 行を次のように差し替えます。
