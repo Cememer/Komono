@@ -1,12 +1,15 @@
-<!-- メイン画面。M0 時点ではタイトル・フッターだけの空の画面 -->
+<!-- メイン画面。M1 時点ではタイトル・フッターだけの空の画面 -->
 <brls:AppletFrame
     footerHidden="false">
 
+    <!-- 操作(テスト再生など)を受け、他の画面から戻ったときにフォーカスを戻す先になるよう、フォーカスを持たせる -->
     <brls:Box
         title="@i18n/komono/app/title"
         width="auto"
         height="auto"
         axis="column"
-        grow="1.0" />
+        grow="1.0"
+        focusable="true"
+        hideHighlight="true" />
 
 </brls:AppletFrame>

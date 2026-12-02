@@ -1,34 +1,20 @@
 #include <borealis.hpp>
 
 #include <cstdlib>
-#include <cstring>
 
+#include "config/launch_options.hpp"
 #include "view/main_activity.hpp"
+#include "view/player_activity.hpp"
 
 using namespace brls::literals;  // "..."_i18n
 
-namespace
-{
-
-// 開発用のコマンドライン引数を処理する(PC 版向け)
-//   -d : デバッグログを出す
-//   -v : Borealis のデバッグ表示(レイアウト枠)を出す
-void parseArguments(int argc, char* argv[])
-{
-    for (int i = 1; i < argc; i++)
-    {
-        if (std::strcmp(argv[i], "-d") == 0)
-            brls::Logger::setLogLevel(brls::LogLevel::LOG_DEBUG);
-        else if (std::strcmp(argv[i], "-v") == 0)
-            brls::Application::enableDebuggingView(true);
-    }
-}
-
-}  // namespace
-
 int main(int argc, char* argv[])
 {
-    parseArguments(argc, argv);
+    const komono::LaunchOptions options = komono::parseLaunchOptions(argc, argv);
+    if (options.debugLog)
+        brls::Logger::setLogLevel(brls::LogLevel::LOG_DEBUG);
+    if (options.debugView)
+        brls::Application::enableDebuggingView(true);
 
     brls::Platform::APP_LOCALE_DEFAULT = brls::LOCALE_AUTO;
 
@@ -44,7 +30,11 @@ int main(int argc, char* argv[])
     // + ボタンでアプリを終了できるようにする
     brls::Application::setGlobalQuit(true);
 
-    brls::Application::pushActivity(new komono::MainActivity());
+    brls::Application::pushActivity(new komono::MainActivity(options.testStreamUrl));
+
+    // テスト用の URL が指定されていれば、すぐに再生する (M1 の技術検証用)
+    if (!options.testStreamUrl.empty())
+        brls::Application::pushActivity(new komono::PlayerActivity(options.testStreamUrl));
 
     while (brls::Application::mainLoop())
         ;
