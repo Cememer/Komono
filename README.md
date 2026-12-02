@@ -22,10 +22,19 @@ Nintendo Switch 1/2 (HomeBrew)向け、KonomiTVクライアントアプリ。
 - Borealis
   - SwitchライクのUIにする
 - libmpv / FFmpeg (Switch対応)
+  - Switch 1 では nvtegra (NVDEC) でハードウェアデコードする
 
 ## Credits (使用ライブラリ)
 - [xfangfang/borealis](https://github.com/xfangfang/borealis) (Apache License 2.0)
   - SwitchライクのUIライブラリ
+- [FFmpeg](https://ffmpeg.org/) 7.1 (Switch 版は GPL version 3 or later の構成でビルド)
+  - nvtegra のハードウェアデコードは averne 氏によるもので、[devkitPro/pacman-packages](https://github.com/devkitPro/pacman-packages/tree/master/switch/ffmpeg) のパッチを使う
+- [mpv](https://mpv.io/) 0.39.0 (libmpv、GPL 構成)
+  - Switch 対応は [devkitPro/pacman-packages](https://github.com/devkitPro/pacman-packages/tree/master/switch/libmpv) のパッチを使う
+- [Mbed TLS](https://github.com/Mbed-TLS/mbedtls) 2.28 (Apache License 2.0 / GPL-2.0-or-later)
+- [libplacebo](https://code.videolan.org/videolan/libplacebo) (LGPL-2.1)、[libass](https://github.com/libass/libass) (ISC)
+
+Switch 版の NRO は上記を静的にリンクするため、全体が GPLv3 になります。
 
 ## Credits (参考アプリ)
 ハードウェアデコードやUIの処理は、既存のSwitchメディアアプリを参考にしています。
@@ -39,9 +48,9 @@ Docker / Docker Composeでビルド環境を用意しています。ベースは
 
 | サービス | 対象 | 内容 |
 | --- | --- | --- |
-| `switch` | Switch 1 | devkitA64 + libnx + portlibs |
+| `switch` | Switch 1 | devkitA64 + libnx + portlibs + FFmpeg / libmpv (独自ビルド) |
 | `switch2` | Switch 2 (kaiHEN) | `switch` + [ounce-devkit](https://github.com/ouncebrew/ounce-devkit) (libounce / OunceVK / libkaihen) |
-| `desktop` | PC (Linux) | Debian + GLFW / OpenGL。UI・API の開発用 |
+| `desktop` | PC (Linux) | Debian + GLFW / OpenGL + libmpv (Debian のパッケージ)。UI・API の開発用 |
 
 ```sh
 # ビルド環境の作成
@@ -56,6 +65,16 @@ docker compose run --rm switch make
 ```
 
 ベースイメージのタグを固定したい場合は、環境変数 `DEVKITA64_TAG` で指定できます。
+
+### FFmpeg / libmpv
+Switch 1/2 向けの FFmpeg と libmpv は、`switch` イメージの作成時に `docker/switch/pkgbuild/` の PKGBUILD でビルドし、devkitPro 配布の `switch-ffmpeg` / `switch-libmpv` と入れ替えます。ビルドオプションは各 PKGBUILD に記録しています。
+
+| ライブラリ | 主な構成 |
+| --- | --- |
+| FFmpeg 7.1 | `--enable-gpl --enable-version3`、TLS は `--enable-mbedtls`、`--enable-nvtegra`。エンコーダ・マルチプレクサ・avdevice は外す |
+| libmpv 0.39.0 | `-Dgpl=true`、OpenGL の描画 API (`-Dplain-gl`)、音声は ao_hos (audren)。SDL2・Lua・libarchive は外す |
+
+パッチはリポジトリに置かず、devkitPro/pacman-packages の固定コミットから取得し、SHA-256 で検証します。
 
 ### ビルド
 UIライブラリの [Borealis](https://github.com/xfangfang/borealis) はサブモジュールとして `library/borealis` に置いています。クローン後に取得してください。PC版はBorealis内のGLFWも使います。
@@ -83,6 +102,23 @@ docker compose run --rm -w /workspace/build/desktop desktop dbus-run-session -- 
 
 Linuxホストで表示する場合は、`X11_UNIX_DIR=/tmp/.X11-unix` と、`WSLG_DIR` に空のディレクトリを指定してください。
 
+### テスト再生 (M1 の技術検証)
+起動時にURLを指定すると、そのURLをすぐに全画面で再生します。KonomiTVのライブ配信は `https://<サーバー>/api/streams/live/<チャンネルID>/<画質>/mpegts` の形式です(例: `.../api/streams/live/gr011/1080p/mpegts`)。
+
+- Switch: `sdmc:/switch/komono/test-url.txt` の1行目にURLを書くか、nxlinkの引数で渡す(`nxlink -s komono.nro -u <URL>`)
+- PC: `./komono -u <URL>`。ビルドディレクトリの `test-url.txt` も読みます
+
+再生中は左上に統計を出します。Yで表示を切り替え、Bでメイン画面に戻ります。メイン画面ではXでもう一度再生できます。
+
+| 項目 | 見るところ |
+| --- | --- |
+| デコード | `nvtegra-copy` ならHWデコード、`ソフトウェア` ならCPUでのデコード |
+| フレーム落ち | 表示・デコードで落ちたフレーム数。増え続けるならデコードか描画が間に合っていない |
+| 受信速度 / 映像 | 受信速度が映像のビットレートを下回り続けるなら、無線LANの帯域が足りない |
+| 先読み | 先読みできている秒数。0に近づくと止まる |
+
+統計は再生中1秒ごとに `sdmc:/switch/komono/playback-stats.csv`(PC版はビルドディレクトリ)にも追記します。メモリを多く使うため、Switchではアルバムからではなく、ゲームを起動するときにRを押したまま起動するタイトルオーバーライドでhbmenuを開いてください。
+
 ### Switch 2向けのビルド
 Switch 2では、libnxの代わりにlibnx互換の `libounce` にリンクします。Makefileでは `include` 行を次のように差し替えます。
 
@@ -94,4 +130,4 @@ CMakeの場合は `source $DEVKITPRO/switch2vars.sh` を実行してから `aarc
 
 GPU周りはSwitch 1と異なり、OunceVKのVulkan / EGL / OpenGL ES (`$DEVKITPRO/portlibs/switch2`) を使います。Switch 1向けの `switch-glfw` / `switch-mesa` はSwitch 2では使えません。
 
-FFmpeg / libmpvは、ハードウェアデコード(NVTEGRA)に対応させるため別途ビルドする予定で、現時点のイメージには含まれていません。Switch 1/2向けはGPL構成(`--enable-gpl --enable-version3`、TLSはmbedTLS)でビルドするため、Switch版のNROは全体がGPLv3になります。
+FFmpeg / libmpvは `switch` イメージでビルドしたもの(GPL構成、TLSはmbedTLS)を引き継ぎます。Switch 2でのハードウェアデコードは未確認で、初期版ではソフトウェアデコードでの再生確認までとします。
