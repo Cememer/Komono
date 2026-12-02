@@ -1,5 +1,26 @@
 {
   "app": {
     "title": "Komono - KonomiTV Client for Switch"
+  },
+  "main": {
+    "test_play": "Test playback"
+  },
+  "player": {
+    "back": "Back",
+    "stats": "Stats",
+    "state": {
+      "idle": "Stopped",
+      "loading": "Loading",
+      "playing": "Playing",
+      "ended": "The stream has ended",
+      "error": "Cannot play"
+    },
+    "stats_decoder": "Decoder",
+    "stats_sw": "Software",
+    "stats_video": "Video",
+    "stats_drops": "Dropped frames (display / decoder)",
+    "stats_receive": "Receive rate",
+    "stats_bitrate": "video",
+    "stats_cache": "Buffered"
   }
 }
