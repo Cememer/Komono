@@ -3,14 +3,15 @@
 # UIやAPI通信の開発をPC上で行うためのイメージ。Borealis(GLFW + OpenGL)をビルドできるようにする。
 # Windowsでは WSLg を通してウィンドウを表示する(compose.yaml の desktop サービスを参照)。
 #
-# NOTE: FFmpeg / libmpv はここでは導入しない。Switch 1/2向けはGPL構成でビルドする。
-#   PC向けのビルド構成は別途決める。
+# libmpv は開発用に Debian のパッケージ (libmpv-dev) を使う。
+#   Switch 1/2 向けは docker/switch で GPL 構成でビルドする。PC 向けの配布用の構成は別途決める。
 
 FROM debian:bookworm-slim
 
 # ビルドツール
 #   libx11-dev ほか X11 / Wayland / GL のヘッダ : Borealis同梱のGLFWのビルド
 #   libdbus-1-dev : Borealis(Linux)の画面スリープ抑止などで使用
+#   libmpv-dev : 映像の再生
 # 実行時ライブラリ
 #   libgl1-mesa-dri / libegl1 : WSLg等でOpenGLを描画する(ソフトウェアレンダリング含む)
 #   dbus : コンテナにはセッションバスが無く、Borealisが接続失敗時に異常終了するため、
@@ -35,6 +36,7 @@ RUN apt-get update \
         libgl-dev \
         libegl-dev \
         libdbus-1-dev \
+        libmpv-dev \
         libgl1-mesa-dri \
         libegl1 \
         libglx-mesa0 \
