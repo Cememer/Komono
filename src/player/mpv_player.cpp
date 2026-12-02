@@ -1,0 +1,262 @@
+#include "player/mpv_player.hpp"
+
+#include <mpv/client.h>
+#include <mpv/render_gl.h>
+
+#include <borealis.hpp>
+
+#include "platform/platform.hpp"
+
+namespace komono
+{
+
+namespace
+{
+
+void* getProcAddress(void* /*ctx*/, const char* name)
+{
+    return platform::getGLProcAddress(name);
+}
+
+// mpv のログを Borealis のロガーに流す
+void logMessage(const mpv_event_log_message& msg)
+{
+    std::string text = msg.text ? msg.text : "";
+    if (!text.empty() && text.back() == '\n')
+        text.pop_back();
+
+    switch (msg.log_level)
+    {
+        case MPV_LOG_LEVEL_FATAL:
+        case MPV_LOG_LEVEL_ERROR:
+            brls::Logger::error("[mpv/{}] {}", msg.prefix, text);
+            break;
+        case MPV_LOG_LEVEL_WARN:
+            brls::Logger::warning("[mpv/{}] {}", msg.prefix, text);
+            break;
+        case MPV_LOG_LEVEL_INFO:
+            brls::Logger::info("[mpv/{}] {}", msg.prefix, text);
+            break;
+        default:
+            brls::Logger::debug("[mpv/{}] {}", msg.prefix, text);
+            break;
+    }
+}
+
+}  // namespace
+
+MpvPlayer::MpvPlayer()
+{
+    if (!initialize())
+    {
+        brls::Logger::error("Failed to initialize mpv");
+        state_ = PlayerState::Error;
+    }
+}
+
+MpvPlayer::~MpvPlayer()
+{
+    // 描画コンテキストは mpv 本体より先に、GL コンテキストのあるスレッドで破棄する
+    if (render_)
+        mpv_render_context_free(render_);
+    if (mpv_)
+        mpv_terminate_destroy(mpv_);
+}
+
+bool MpvPlayer::initialize()
+{
+    mpv_ = mpv_create();
+    if (!mpv_)
+        return false;
+
+    const std::pair<const char*, const char*> commonOptions[] = {
+        {"vo", "libmpv"},
+        {"idle", "yes"},
+        {"terminal", "no"},
+        {"user-agent", "Komono/" KOMONO_VERSION},
+        // ライブ配信なので、数秒ぶん先読みしつつメモリを使いすぎないようにする
+        {"cache", "yes"},
+        {"demuxer-max-bytes", "32MiB"},
+        {"demuxer-max-back-bytes", "8MiB"},
+        {"network-timeout", "15"},
+        // TODO(M2): CA バンドルを同梱して証明書を検証する (tls-ca-file / tls-verify=yes)
+        {"tls-verify", "no"},
+    };
+    for (const auto& [key, value] : commonOptions)
+        mpv_set_option_string(mpv_, key, value);
+    for (const auto& [key, value] : platform::mpvOptions())
+        mpv_set_option_string(mpv_, key.c_str(), value.c_str());
+
+    mpv_request_log_messages(mpv_, brls::Logger::getLogLevel() >= brls::LogLevel::LOG_DEBUG ? "v" : "info");
+
+    if (mpv_initialize(mpv_) < 0)
+        return false;
+
+    mpv_opengl_init_params glParams{};
+    glParams.get_proc_address = getProcAddress;
+
+    int advancedControl = 0;
+    mpv_render_param params[] = {
+        {MPV_RENDER_PARAM_API_TYPE, const_cast<char*>(MPV_RENDER_API_TYPE_OPENGL)},
+        {MPV_RENDER_PARAM_OPENGL_INIT_PARAMS, &glParams},
+        {MPV_RENDER_PARAM_ADVANCED_CONTROL, &advancedControl},
+        {MPV_RENDER_PARAM_INVALID, nullptr},
+    };
+    if (mpv_render_context_create(&render_, mpv_, params) < 0)
+    {
+        render_ = nullptr;
+        return false;
+    }
+    mpv_render_context_set_update_callback(render_, onRenderUpdate, this);
+
+    brls::Logger::info("mpv initialized ({}, {})", platform::name(), getString("mpv-version"));
+    return true;
+}
+
+void MpvPlayer::onRenderUpdate(void* ctx)
+{
+    // mpv のスレッドから呼ばれる。描画はメインスレッドで行うので印だけ付ける
+    static_cast<MpvPlayer*>(ctx)->updatePending_ = true;
+}
+
+void MpvPlayer::load(const std::string& url)
+{
+    if (!mpv_)
+        return;
+
+    brls::Logger::info("Load: {}", url);
+    errorMessage_.clear();
+    state_ = PlayerState::Loading;
+
+    const char* cmd[] = {"loadfile", url.c_str(), "replace", nullptr};
+    mpv_command_async(mpv_, 0, cmd);
+}
+
+void MpvPlayer::stop()
+{
+    if (!mpv_)
+        return;
+
+    const char* cmd[] = {"stop", nullptr};
+    mpv_command_async(mpv_, 0, cmd);
+}
+
+void MpvPlayer::processEvents()
+{
+    if (!mpv_)
+        return;
+
+    while (true)
+    {
+        mpv_event* event = mpv_wait_event(mpv_, 0);
+        if (event->event_id == MPV_EVENT_NONE)
+            break;
+        handleEvent(*event);
+    }
+}
+
+void MpvPlayer::handleEvent(const mpv_event& event)
+{
+    switch (event.event_id)
+    {
+        case MPV_EVENT_LOG_MESSAGE:
+            logMessage(*static_cast<mpv_event_log_message*>(event.data));
+            break;
+
+        case MPV_EVENT_START_FILE:
+            state_ = PlayerState::Loading;
+            break;
+
+        case MPV_EVENT_PLAYBACK_RESTART:
+            state_ = PlayerState::Playing;
+            break;
+
+        case MPV_EVENT_END_FILE:
+        {
+            auto* end = static_cast<mpv_event_end_file*>(event.data);
+            if (end->reason == MPV_END_FILE_REASON_ERROR)
+            {
+                state_        = PlayerState::Error;
+                errorMessage_ = mpv_error_string(end->error);
+                brls::Logger::error("Playback failed: {}", errorMessage_);
+            }
+            else if (end->reason == MPV_END_FILE_REASON_EOF)
+            {
+                state_ = PlayerState::Ended;
+            }
+            else
+            {
+                state_ = PlayerState::Idle;
+            }
+            break;
+        }
+
+        default:
+            break;
+    }
+}
+
+bool MpvPlayer::render(unsigned int fbo, int width, int height, bool force)
+{
+    if (!render_)
+        return false;
+
+    bool hasFrame = false;
+    if (updatePending_.exchange(false))
+        hasFrame = (mpv_render_context_update(render_) & MPV_RENDER_UPDATE_FRAME) != 0;
+    if (!hasFrame && !force)
+        return false;
+
+    // FBO のテクスチャは nanovg が GL の向きのまま読むので、上下は反転しない
+    mpv_opengl_fbo target{static_cast<int>(fbo), width, height, 0};
+    mpv_render_param params[] = {
+        {MPV_RENDER_PARAM_OPENGL_FBO, &target},
+        {MPV_RENDER_PARAM_INVALID, nullptr},
+    };
+    mpv_render_context_render(render_, params);
+    return true;
+}
+
+PlayerStats MpvPlayer::stats() const
+{
+    PlayerStats s;
+    if (!mpv_)
+        return s;
+    s.hwdec         = getString("hwdec-current");
+    s.videoCodec    = getString("video-codec");
+    s.width         = getInt("video-params/w");
+    s.height        = getInt("video-params/h");
+    s.fps           = getDouble("estimated-vf-fps");
+    s.frameDrops    = getInt("frame-drop-count");
+    s.decoderDrops  = getInt("decoder-frame-drop-count");
+    s.receiveBps    = getDouble("cache-speed") * 8.0;
+    s.cachedSeconds = getDouble("demuxer-cache-duration");
+    s.videoBps      = getDouble("video-bitrate");
+    return s;
+}
+
+std::string MpvPlayer::getString(const char* name) const
+{
+    char* value = mpv_get_property_string(mpv_, name);
+    if (!value)
+        return {};
+    std::string result = value;
+    mpv_free(value);
+    return result;
+}
+
+long long MpvPlayer::getInt(const char* name) const
+{
+    int64_t value = 0;
+    mpv_get_property(mpv_, name, MPV_FORMAT_INT64, &value);
+    return value;
+}
+
+double MpvPlayer::getDouble(const char* name) const
+{
+    double value = 0;
+    mpv_get_property(mpv_, name, MPV_FORMAT_DOUBLE, &value);
+    return value;
+}
+
+}  // namespace komono
