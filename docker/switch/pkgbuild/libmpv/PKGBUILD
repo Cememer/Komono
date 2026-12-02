@@ -1,0 +1,56 @@
+# Komono: Switch 1/2 向け libmpv
+#
+# devkitPro の switch-libmpv (https://github.com/devkitPro/pacman-packages/tree/master/switch/libmpv)
+# をもとに、Komono 向けの構成にしたもの。
+#   - -Dgpl=true       : GPL 構成 (Komono の FFmpeg と合わせて全体は GPLv3)
+#   - -Dplain-gl       : libmpv の OpenGL 描画 API を使う (Borealis と同じ GL で描く)
+#   - SDL2 は使わない  : 音声は mpv.patch の ao_hos (audren) で出す
+#   - libarchive は外す
+#
+# FFmpeg は同じディレクトリの ../ffmpeg (switch-ffmpeg-komono) を先に入れておく。
+# パッチはリポジトリに置かず、devkitPro の固定コミットから取得してハッシュで検証する。
+
+pkgname=switch-libmpv-komono
+pkgver=0.39.0
+pkgrel=1
+pkgdesc='libmpv for Komono (GPL, OpenGL render API)'
+arch=('any')
+url='https://mpv.io/'
+license=('GPL')
+options=(!strip libtool staticlibs)
+provides=("switch-libmpv=${pkgver}")
+conflicts=('switch-libmpv')
+depends=('switch-ffmpeg-komono' 'switch-libass' 'switch-libplacebo' 'switch-mesa' 'switch-zlib')
+makedepends=('dkp-toolchain-vars' 'dkp-meson-scripts')
+
+_dkp_commit=c3332226e456517341ca4580fe65a7390f0cd811
+source=(
+  "mpv-${pkgver}.tar.gz::https://github.com/mpv-player/mpv/archive/v${pkgver}.tar.gz"
+  "mpv.patch::https://raw.githubusercontent.com/devkitPro/pacman-packages/${_dkp_commit}/switch/libmpv/mpv.patch"
+)
+sha256sums=(
+  '2ca92437affb62c2b559b4419ea4785c70d023590500e8a52e95ea3ab4554683'
+  '092795383fee49a97053444c46a527a7ba79df8a5533c25bcdbde93fee2656e1'
+)
+
+prepare() {
+  cd mpv-$pkgver
+  patch -Np1 -i "$srcdir/mpv.patch"
+}
+
+build() {
+  cd mpv-$pkgver
+
+  /opt/devkitpro/meson-cross.sh switch ../crossfile.txt build \
+    -Dgpl=true -Dlibmpv=true -Dcplayer=false -Dtests=false \
+    -Dplain-gl=enabled -Dlua=disabled -Djavascript=disabled \
+    -Dsdl2=disabled -Dlibarchive=disabled -Diconv=disabled
+
+  meson compile -C build
+}
+
+package() {
+  cd mpv-$pkgver
+
+  DESTDIR="$pkgdir" meson install -C build
+}

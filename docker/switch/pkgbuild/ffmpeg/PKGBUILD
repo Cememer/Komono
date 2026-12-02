@@ -1,0 +1,77 @@
+# Komono: Switch 1/2 向け FFmpeg
+#
+# devkitPro の switch-ffmpeg (https://github.com/devkitPro/pacman-packages/tree/master/switch/ffmpeg)
+# をもとに、configure の構成を Komono 向けに変えたもの。
+#   - --enable-gpl --enable-version3 : TLS に mbedTLS を使うため GPLv3 にする
+#   - --enable-mbedtls               : devkitPro 版の libnx TLS (tls.patch) の代わりに使う
+#   - --enable-nvtegra               : averne 氏による nvtegra の HW デコード (ffmpeg-7.1.patch)
+#   - 字幕(libass)と AV1 (dav1d) は使わないので外す
+#
+# パッチはリポジトリに置かず、devkitPro の固定コミットから取得してハッシュで検証する。
+# 公式の switch-ffmpeg と同じファイルを入れるため、入れ替えて使う(conflicts)。
+
+pkgname=switch-ffmpeg-komono
+pkgver=7.1
+pkgrel=1
+pkgdesc='FFmpeg for Komono (GPLv3, mbedTLS, nvtegra hardware decoding)'
+arch=('any')
+url='https://ffmpeg.org/'
+license=('GPL3')
+options=(!strip staticlibs)
+provides=("switch-ffmpeg=${pkgver}")
+conflicts=('switch-ffmpeg')
+depends=('switch-zlib' 'switch-bzip2' 'switch-mbedtls')
+makedepends=('switch-pkg-config' 'dkp-toolchain-vars')
+
+_dkp_commit=5cf3a4da7665a04032565a3e788656cb485dd279
+source=(
+  "https://ffmpeg.org/releases/ffmpeg-${pkgver}.tar.xz"
+  "ffmpeg-${pkgver}.patch::https://raw.githubusercontent.com/devkitPro/pacman-packages/${_dkp_commit}/switch/ffmpeg/ffmpeg-${pkgver}.patch"
+)
+sha256sums=(
+  '40973d44970dbc83ef302b0609f2e74982be2d85916dd2ee7472d30678a7abe6'
+  '1792380b992e3554a4abcddf0d7b395bfd8c118ac7c6e38c8f2fb0d39753a390'
+)
+
+prepare() {
+  cd ffmpeg-$pkgver
+  patch -Np1 -i "$srcdir/ffmpeg-${pkgver}.patch"
+}
+
+build() {
+  cd ffmpeg-$pkgver
+
+  source ${DEVKITPRO}/switchvars.sh
+
+  local _flags='-D__SWITCH__ -D_GNU_SOURCE -O2 -march=armv8-a -mtune=cortex-a57 -mtp=soft -fPIC -ftls-model=local-exec'
+
+  # mbedTLS の乱数源 (mbedtls_hardware_poll) は libnx を使うので、configure の検査でも -lnx を付ける
+  ./configure --prefix=$PORTLIBS_PREFIX \
+    --enable-gpl --enable-version3 \
+    --disable-shared --enable-static \
+    --cross-prefix=aarch64-none-elf- --enable-cross-compile \
+    --arch=aarch64 --cpu=cortex-a57 --target-os=horizon --enable-pic \
+    --extra-cflags="${_flags}" \
+    --extra-cxxflags="${_flags}" \
+    --extra-ldflags="-fPIE -L${PORTLIBS_PREFIX}/lib -L${DEVKITPRO}/libnx/lib" \
+    --extra-libs='-lnx' \
+    --disable-runtime-cpudetect --disable-programs --disable-debug --disable-doc --disable-autodetect \
+    --enable-asm --enable-neon \
+    --disable-avdevice --disable-encoders --disable-muxers \
+    --enable-swscale --enable-swresample --enable-network \
+    --disable-protocols --enable-protocol=file,http,https,tcp,tls,httpproxy \
+    --enable-zlib --enable-bzlib --enable-mbedtls --enable-nvtegra
+
+  make -j$(nproc)
+}
+
+package() {
+  cd ffmpeg-$pkgver
+
+  source ${DEVKITPRO}/switchvars.sh
+
+  make DESTDIR="$pkgdir" install
+
+  # サンプルは要らない
+  rm -r "$pkgdir"${PORTLIBS_PREFIX}/share
+}

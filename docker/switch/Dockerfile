@@ -3,11 +3,10 @@
 # devkitPro公式のdevkitA64イメージ(Debian bookworm + devkitA64 + libnx)をベースに、
 # Borealis(UI)やネットワーク処理で使用するportlibsを追加する。
 #
-# NOTE: FFmpeg / libmpv はここでは導入しない。
-#   - devkitPro配布の switch-ffmpeg はハードウェアデコード(NVTEGRA)非対応のため、
-#     Switchfin同様に独自ビルドする想定。
-#   - Switch 1/2向けはGPL構成(--enable-gpl --enable-version3、TLSはmbedTLS)で
-#     別途ビルドしてから追加する。静的リンクするNROは全体がGPLv3になる。
+# FFmpeg / libmpv は pkgbuild/ の PKGBUILD で独自にビルドし、devkitPro 配布の
+# switch-ffmpeg / switch-libmpv と入れ替える。
+#   - FFmpeg は GPL 構成 (--enable-gpl --enable-version3)、TLS は mbedTLS、nvtegra の HW デコード入り
+#   - 静的リンクする NRO は全体が GPLv3 になる
 
 ARG DEVKITA64_TAG=latest
 FROM devkitpro/devkita64:${DEVKITA64_TAG}
@@ -45,6 +44,33 @@ RUN dkp-pacman -Syu --noconfirm \
         switch-zlib \
         switch-bzip2 \
     && yes | dkp-pacman -Scc
+
+# FFmpeg / libmpv のパッケージ作成に使うツール
+#   fakeroot / file / zstd : dkp-makepkg
+#   meson                  : mpv のビルド (1.3 以上が必要で、Debian 版では足りない)
+ARG MESON_VERSION=1.12.1
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        fakeroot \
+        file \
+        zstd \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip3 install --no-cache-dir --break-system-packages meson==${MESON_VERSION}
+
+# FFmpeg / libmpv を独自にビルドして入れ替える。
+# libmpv が使う switch-libass / switch-libplacebo はベースイメージに入っている。
+# makepkg は root では動かないため、作業用のユーザーでビルドしてから root で入れる。
+COPY pkgbuild /tmp/pkgbuild
+RUN useradd --create-home pkgbuilder \
+    && chown -R pkgbuilder /tmp/pkgbuild \
+    && (dkp-pacman -Rdd --noconfirm switch-libmpv switch-ffmpeg || true) \
+    && su pkgbuilder -c 'cd /tmp/pkgbuild/ffmpeg && dkp-makepkg --noconfirm' \
+    && dkp-pacman -U --noconfirm /tmp/pkgbuild/ffmpeg/*.pkg.tar.zst \
+    && su pkgbuilder -c 'cd /tmp/pkgbuild/libmpv && dkp-makepkg --noconfirm' \
+    && dkp-pacman -U --noconfirm /tmp/pkgbuild/libmpv/*.pkg.tar.zst \
+    && dkp-pacman -Q switch-ffmpeg-komono switch-libmpv-komono \
+    && rm -rf /tmp/pkgbuild \
+    && userdel -r pkgbuilder
 
 ENV CCACHE_DIR=/ccache \
     PATH=/opt/devkitpro/tools/bin:/opt/devkitpro/devkitA64/bin:${PATH}
