@@ -94,4 +94,4 @@ CMakeの場合は `source $DEVKITPRO/switch2vars.sh` を実行してから `aarc
 
 GPU周りはSwitch 1と異なり、OunceVKのVulkan / EGL / OpenGL ES (`$DEVKITPRO/portlibs/switch2`) を使います。Switch 1向けの `switch-glfw` / `switch-mesa` はSwitch 2では使えません。
 
-FFmpeg / libmpvは、ハードウェアデコード対応とライセンス(LGPL構成)を考慮して別途ビルドする予定のため、現時点のイメージには含まれていません。
+FFmpeg / libmpvは、ハードウェアデコード(NVTEGRA)に対応させるため別途ビルドする予定で、現時点のイメージには含まれていません。Switch 1/2向けはGPL構成(`--enable-gpl --enable-version3`、TLSはmbedTLS)でビルドするため、Switch版のNROは全体がGPLv3になります。

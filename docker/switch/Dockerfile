@@ -6,7 +6,8 @@
 # NOTE: FFmpeg / libmpv はここでは導入しない。
 #   - devkitPro配布の switch-ffmpeg はハードウェアデコード(NVTEGRA)非対応のため、
 #     Switchfin同様に独自ビルドする想定。
-#   - FFmpegはビルド構成次第でGPLになるため、LGPL構成で別途ビルドしてから追加する。
+#   - Switch 1/2向けはGPL構成(--enable-gpl --enable-version3、TLSはmbedTLS)で
+#     別途ビルドしてから追加する。静的リンクするNROは全体がGPLv3になる。
 
 ARG DEVKITA64_TAG=latest
 FROM devkitpro/devkita64:${DEVKITA64_TAG}

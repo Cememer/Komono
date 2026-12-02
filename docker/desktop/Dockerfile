@@ -3,7 +3,8 @@
 # UIやAPI通信の開発をPC上で行うためのイメージ。Borealis(GLFW + OpenGL)をビルドできるようにする。
 # Windowsでは WSLg を通してウィンドウを表示する(compose.yaml の desktop サービスを参照)。
 #
-# NOTE: FFmpeg / libmpv はここでは導入しない(M1で別途LGPL構成でビルドする)。
+# NOTE: FFmpeg / libmpv はここでは導入しない。Switch 1/2向けはGPL構成でビルドする。
+#   PC向けのビルド構成は別途決める。
 
 FROM debian:bookworm-slim
 
