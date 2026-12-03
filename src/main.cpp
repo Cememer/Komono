@@ -3,6 +3,7 @@
 #include <cstdlib>
 
 #include "config/launch_options.hpp"
+#include "config/settings.hpp"
 #include "net/http_client.hpp"
 #include "view/main_activity.hpp"
 #include "view/player_activity.hpp"
@@ -18,6 +19,7 @@ int main(int argc, char* argv[])
         brls::Application::enableDebuggingView(true);
 
     komono::net::globalInit();
+    komono::SettingsStore::shared().load();
 
     brls::Platform::APP_LOCALE_DEFAULT = brls::LOCALE_AUTO;
 
