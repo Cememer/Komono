@@ -1,0 +1,61 @@
+#include "view/loading_overlay.hpp"
+
+using namespace brls::literals;  // "..."_i18n
+
+namespace komono
+{
+
+LoadingOverlay::LoadingOverlay()
+    : brls::Box(brls::Axis::COLUMN)
+{
+    // 親いっぱいに広げ、中身を中央に置く
+    setPositionType(brls::PositionType::ABSOLUTE);
+    setPositionTop(0);
+    setPositionLeft(0);
+    setWidthPercentage(100);
+    setHeightPercentage(100);
+    setJustifyContent(brls::JustifyContent::CENTER);
+    setAlignItems(brls::AlignItems::CENTER);
+    setBackgroundColor(nvgRGBA(0, 0, 0, 160));
+
+    spinner_ = new brls::ProgressSpinner(brls::ProgressSpinnerSize::LARGE);
+    spinner_->setMarginBottom(24);
+    addView(spinner_);
+
+    message_ = new brls::Label();
+    message_->setFontSize(24);
+    message_->setTextColor(nvgRGB(255, 255, 255));
+    message_->setHorizontalAlign(brls::HorizontalAlign::CENTER);
+    message_->setMaxWidth(960);
+    addView(message_);
+
+    hint_ = new brls::Label();
+    hint_->setFontSize(20);
+    hint_->setTextColor(nvgRGB(200, 200, 200));
+    hint_->setMarginTop(24);
+    hint_->setText(brls::Hint::getKeyIcon(brls::BUTTON_B, true) + " " + "komono/player/back"_i18n);
+    addView(hint_);
+}
+
+void LoadingOverlay::showLoading(const std::string& text)
+{
+    message_->setText(text);
+    spinner_->setVisibility(brls::Visibility::VISIBLE);
+    hint_->setVisibility(brls::Visibility::GONE);
+    setVisibility(brls::Visibility::VISIBLE);
+}
+
+void LoadingOverlay::showError(const std::string& text)
+{
+    message_->setText(text);
+    spinner_->setVisibility(brls::Visibility::GONE);
+    hint_->setVisibility(brls::Visibility::VISIBLE);
+    setVisibility(brls::Visibility::VISIBLE);
+}
+
+void LoadingOverlay::hide()
+{
+    setVisibility(brls::Visibility::GONE);
+}
+
+}  // namespace komono

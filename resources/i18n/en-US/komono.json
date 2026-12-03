@@ -19,6 +19,8 @@
       "ended": "The stream has ended",
       "error": "Cannot play"
     },
+    "connecting": "Connecting to the server…",
+    "buffering": "Loading the video…",
     "stats_decoder": "Decoder",
     "stats_sw": "Software",
     "stats_video": "Video",

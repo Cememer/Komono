@@ -19,6 +19,8 @@
       "ended": "配信が終了しました",
       "error": "再生できません"
     },
+    "connecting": "サーバーに接続しています…",
+    "buffering": "映像を読み込んでいます…",
     "stats_decoder": "デコード",
     "stats_sw": "ソフトウェア",
     "stats_video": "映像",

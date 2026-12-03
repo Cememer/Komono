@@ -294,9 +294,12 @@ void ChannelListTab::loadLogos(std::vector<std::string> displayChannelIds)
 void ChannelListTab::play(const std::string& displayChannelId)
 {
     const Settings& settings = SettingsStore::shared().get();
-    const std::string url =
+    PlaybackSource source;
+    source.streamUrl =
         api::KonomiTVClient::liveStreamUrl(settings.serverUrl, displayChannelId, settings.defaultQuality);
-    brls::Application::pushActivity(new PlayerActivity(url));
+    source.eventsUrl =
+        api::KonomiTVClient::liveStreamEventsUrl(settings.serverUrl, displayChannelId, settings.defaultQuality);
+    brls::Application::pushActivity(new PlayerActivity(std::move(source)));
 }
 
 }  // namespace komono

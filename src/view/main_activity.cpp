@@ -18,7 +18,7 @@ void MainActivity::onContentAvailable()
         return;
 
     registerAction("komono/main/test_play"_i18n, brls::BUTTON_X, [this](brls::View*) {
-        brls::Application::pushActivity(new PlayerActivity(testStreamUrl_));
+        brls::Application::pushActivity(new PlayerActivity(PlaybackSource::fromTestUrl(testStreamUrl_)));
         return true;
     });
 }

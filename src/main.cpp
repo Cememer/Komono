@@ -48,7 +48,8 @@ int main(int argc, char* argv[])
 
     // テスト用の URL が指定されていれば、すぐに再生する (M1 の技術検証用)
     if (!options.testStreamUrl.empty())
-        brls::Application::pushActivity(new komono::PlayerActivity(options.testStreamUrl));
+        brls::Application::pushActivity(
+            new komono::PlayerActivity(komono::PlaybackSource::fromTestUrl(options.testStreamUrl)));
 
     while (brls::Application::mainLoop())
         ;
