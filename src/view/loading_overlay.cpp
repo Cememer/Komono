@@ -18,7 +18,9 @@ LoadingOverlay::LoadingOverlay()
     setAlignItems(brls::AlignItems::CENTER);
     setBackgroundColor(nvgRGBA(0, 0, 0, 160));
 
+    // 大きさを決めないと幅と高さが 0 になり、何も描かれない
     spinner_ = new brls::ProgressSpinner(brls::ProgressSpinnerSize::LARGE);
+    spinner_->setDimensions(64, 64);
     spinner_->setMarginBottom(24);
     addView(spinner_);
 
