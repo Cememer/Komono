@@ -21,6 +21,11 @@
     },
     "connecting": "Connecting to the server…",
     "buffering": "Loading the video…",
+    "info": {
+      "following": "Up next",
+      "quality": "Quality",
+      "close": "Close"
+    },
     "stats_decoder": "Decoder",
     "stats_sw": "Software",
     "stats_video": "Video",

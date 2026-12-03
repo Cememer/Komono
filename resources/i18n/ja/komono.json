@@ -21,6 +21,11 @@
     },
     "connecting": "サーバーに接続しています…",
     "buffering": "映像を読み込んでいます…",
+    "info": {
+      "following": "次の番組",
+      "quality": "画質",
+      "close": "閉じる"
+    },
     "stats_decoder": "デコード",
     "stats_sw": "ソフトウェア",
     "stats_video": "映像",
