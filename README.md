@@ -27,6 +27,8 @@ Nintendo Switch 1/2 (HomeBrew)向け、KonomiTVクライアントアプリ。
 ## Credits (使用ライブラリ)
 - [xfangfang/borealis](https://github.com/xfangfang/borealis) (Apache License 2.0)
   - SwitchライクのUIライブラリ
+- [nlohmann/json](https://github.com/nlohmann/json) 3.12.0 (MIT License)
+  - KonomiTV API の JSON の読み込み、設定ファイルの読み書き
 - [FFmpeg](https://ffmpeg.org/) 7.1 (Switch 版は GPL version 3 or later の構成でビルド)
   - nvtegra のハードウェアデコードは averne 氏によるもので、[devkitPro/pacman-packages](https://github.com/devkitPro/pacman-packages/tree/master/switch/ffmpeg) のパッチを使う
 - [mpv](https://mpv.io/) 0.39.0 (libmpv、GPL 構成)
@@ -77,10 +79,10 @@ Switch 1/2 向けの FFmpeg と libmpv は、`switch` イメージの作成時�
 パッチはリポジトリに置かず、devkitPro/pacman-packages の固定コミットから取得し、SHA-256 で検証します。
 
 ### ビルド
-UIライブラリの [Borealis](https://github.com/xfangfang/borealis) はサブモジュールとして `library/borealis` に置いています。クローン後に取得してください。PC版はBorealis内のGLFWも使います。
+UIライブラリの [Borealis](https://github.com/xfangfang/borealis) は `library/borealis`、JSONライブラリの [nlohmann/json](https://github.com/nlohmann/json) は `library/json` にサブモジュールとして置いています。クローン後に取得してください。PC版はBorealis内のGLFWも使います。
 
 ```sh
-git submodule update --init library/borealis
+git submodule update --init library/borealis library/json
 git -C library/borealis submodule update --init library/lib/extern/glfw
 ```
 

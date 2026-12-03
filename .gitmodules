@@ -2,3 +2,7 @@
 	path = library/borealis
 	url = https://github.com/xfangfang/borealis
 	branch = wiliwili
+[submodule "library/json"]
+	path = library/json
+	url = https://github.com/nlohmann/json
+	shallow = true

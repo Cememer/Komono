@@ -10,9 +10,13 @@ cmake_minimum_required(VERSION 3.16)
 set(KOMONO_ROOT ${CMAKE_CURRENT_SOURCE_DIR})
 set(BOREALIS_ROOT ${KOMONO_ROOT}/library/borealis)
 set(BOREALIS_LIBRARY ${BOREALIS_ROOT}/library)
+set(JSON_ROOT ${KOMONO_ROOT}/library/json)
 
 if (NOT EXISTS ${BOREALIS_LIBRARY}/CMakeLists.txt)
     message(FATAL_ERROR "Borealis が見つかりません。`git submodule update --init --recursive library/borealis` を実行してください")
+endif ()
+if (NOT EXISTS ${JSON_ROOT}/single_include/nlohmann/json.hpp)
+    message(FATAL_ERROR "nlohmann/json が見つかりません。`git submodule update --init library/json` を実行してください")
 endif ()
 
 option(PLATFORM_SWITCH2 "build for Nintendo Switch 2 (kaiHEN)" OFF)
@@ -50,6 +54,8 @@ set_target_properties(komono PROPERTIES
     CXX_STANDARD_REQUIRED ON
 )
 target_include_directories(komono PRIVATE ${KOMONO_ROOT}/src)
+# nlohmann/json はヘッダーだけのライブラリなので、インクルードパスを通すだけでよい
+target_include_directories(komono SYSTEM PRIVATE ${JSON_ROOT}/single_include)
 target_compile_definitions(komono PRIVATE
     KOMONO_VERSION="${PROJECT_VERSION}"
 )
