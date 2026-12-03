@@ -20,6 +20,8 @@ int main(int argc, char* argv[])
         brls::Logger::setLogLevel(brls::LogLevel::LOG_DEBUG);
     if (options.debugView)
         brls::Application::enableDebuggingView(true);
+    // 通信や mpv の読み込みのスレッドからもログを出すため
+    brls::Logger::setThreadSafeLogging(true);
 
     komono::net::globalInit();
     komono::SettingsStore::shared().load();

@@ -3,6 +3,7 @@
 #include <curl/curl.h>
 
 #include "net/curl_options.hpp"
+#include "net/http_stream.hpp"
 
 namespace komono::net
 {
@@ -29,6 +30,8 @@ void globalInit()
 
 void globalCleanup()
 {
+    // 打ち切った受信のスレッドが libcurl を使い終わるのを待ってから後始末する
+    waitForHttpStreams(3000);
     curl_global_cleanup();
 }
 
