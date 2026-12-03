@@ -2,6 +2,8 @@
 
 #include <fmt/format.h>
 
+#include <algorithm>
+
 using namespace brls::literals;  // "..."_i18n
 
 namespace komono
@@ -10,9 +12,12 @@ namespace komono
 namespace
 {
 
-constexpr float ROW_HEIGHT  = 80;
-constexpr float LOGO_WIDTH  = 96;
-constexpr float LOGO_HEIGHT = 54;
+constexpr float ROW_HEIGHT  = 100;
+constexpr float LOGO_WIDTH  = 112;
+constexpr float LOGO_HEIGHT = 63;
+
+// Material Icons の "schedule" (時計)。Borealis が Material Icons をフォールバックのフォントに入れている
+constexpr const char* CLOCK_ICON = "";
 
 // 番組の時刻を、サーバーが返した時差のまま "14:00" の形にする
 std::string formatClock(std::time_t time, int utcOffsetMinutes)
@@ -23,20 +28,17 @@ std::string formatClock(std::time_t time, int utcOffsetMinutes)
     return fmt::format("{:02}:{:02}", tm.tm_hour, tm.tm_min);
 }
 
-std::string programText(const api::Channel& channel)
+// 番組概要は 1 行で出すため、改行を空白に置き換える
+std::string singleLine(std::string text)
 {
-    if (!channel.programPresent)
-        return "komono/channels/no_program"_i18n;
-
-    const api::Program& program = *channel.programPresent;
-    return fmt::format("{}〜{}  {}", formatClock(program.startTime, program.utcOffsetMinutes),
-                       formatClock(program.endTime, program.utcOffsetMinutes), program.title);
+    std::replace(text.begin(), text.end(), '\r', ' ');
+    std::replace(text.begin(), text.end(), '\n', ' ');
+    return text;
 }
 
-brls::Label* makeLabel(const std::string& text, float fontSize)
+brls::Label* makeLabel(float fontSize)
 {
     auto* label = new brls::Label();
-    label->setText(text);
     label->setFontSize(fontSize);
     label->setSingleLine(true);
     return label;
@@ -47,10 +49,12 @@ brls::Label* makeLabel(const std::string& text, float fontSize)
 ChannelRow::ChannelRow(const api::Channel& channel)
     : brls::Box(brls::Axis::ROW)
 {
+    const NVGcolor subColor = brls::Application::getTheme()["brls/header/subtitle"];
+
     setFocusable(true);
     setHeight(ROW_HEIGHT);
     setAlignItems(brls::AlignItems::CENTER);
-    setPadding(0, 16, 0, 16);
+    setPadding(0, 20, 0, 16);
     setMarginBottom(4);
 
     logo_ = new brls::Image();
@@ -65,14 +69,54 @@ ChannelRow::ChannelRow(const api::Channel& channel)
     text->setMarginLeft(20);
     text->setJustifyContent(brls::JustifyContent::CENTER);
 
-    text->addView(makeLabel(fmt::format("Ch.{} {}", channel.channelNumber, channel.name), 20));
+    // 1 行目: チャンネル名と、右端に放送時間
+    auto* heading = new brls::Box(brls::Axis::ROW);
+    heading->setAlignItems(brls::AlignItems::CENTER);
 
-    auto* program = makeLabel(programText(channel), 16);
-    program->setTextColor(brls::Application::getTheme()["brls/text_disabled"]);
-    program->setMarginTop(6);
-    text->addView(program);
+    name_ = makeLabel(20);
+    name_->setGrow(1.0f);
+    name_->setShrink(1.0f);
+    heading->addView(name_);
+
+    time_ = makeLabel(16);
+    time_->setTextColor(subColor);
+    time_->setMarginLeft(16);
+    time_->setShrink(0.0f);
+    heading->addView(time_);
+
+    text->addView(heading);
+
+    title_ = makeLabel(18);
+    title_->setMarginTop(6);
+    text->addView(title_);
+
+    description_ = makeLabel(14);
+    description_->setTextColor(subColor);
+    description_->setMarginTop(6);
+    text->addView(description_);
 
     addView(text);
+
+    update(channel);
+}
+
+void ChannelRow::update(const api::Channel& channel)
+{
+    name_->setText(fmt::format("Ch.{} {}", channel.channelNumber, channel.name));
+
+    if (!channel.programPresent)
+    {
+        time_->setText("");
+        title_->setText("komono/channels/no_program"_i18n);
+        description_->setText("");
+        return;
+    }
+
+    const api::Program& program = *channel.programPresent;
+    time_->setText(fmt::format("{} {}〜{}", CLOCK_ICON, formatClock(program.startTime, program.utcOffsetMinutes),
+                               formatClock(program.endTime, program.utcOffsetMinutes)));
+    title_->setText(program.title);
+    description_->setText(singleLine(program.description));
 }
 
 void ChannelRow::setLogo(const std::string& image)
