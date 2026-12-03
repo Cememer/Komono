@@ -46,7 +46,7 @@ ChannelListTab::ChannelListTab()
     fetchChannels();
 
     // 最初の取得に失敗したときも、同じ間隔で取得し直す
-    refreshTimer_.setCallback([this] { fetchChannels(); });
+    refreshTimer_.setCallback([this] { onRefreshTimer(); });
     refreshTimer_.start(REFRESH_INTERVAL_MS);
 }
 
@@ -68,6 +68,15 @@ void ChannelListTab::willAppear(bool resetState)
 {
     brls::Box::willAppear(resetState);
     registerTypeSwitchActions();
+}
+
+void ChannelListTab::onChildFocusGained(brls::View* directChild, brls::View* focusedView)
+{
+    brls::Box::onChildFocusGained(directChild, focusedView);
+
+    // プレイヤーから一覧に戻ってきた (閉じた画面が覚えていた行にフォーカスが戻った)
+    if (refreshPending_)
+        fetchChannels();
 }
 
 void ChannelListTab::registerTypeSwitchActions()
@@ -105,6 +114,7 @@ void ChannelListTab::showMessage(const std::string& text)
 
 void ChannelListTab::fetchChannels()
 {
+    refreshPending_ = false;
     // 前の取得が終わっていなければ、今回は取得しない
     if (fetching_)
         return;
@@ -132,6 +142,23 @@ void ChannelListTab::fetchChannels()
             showChannels(visibleGroups(*result.value));
         });
     });
+}
+
+void ChannelListTab::onRefreshTimer()
+{
+    // プレイヤーを開いているあいだは、配信の受信と通信を取り合わないよう取得しない
+    if (!isOnTop())
+    {
+        refreshPending_ = true;
+        return;
+    }
+    fetchChannels();
+}
+
+bool ChannelListTab::isOnTop()
+{
+    const std::vector<brls::Activity*> stack = brls::Application::getActivitiesStack();
+    return !stack.empty() && stack.back() == getParentActivity();
 }
 
 void ChannelListTab::showChannels(std::vector<api::ChannelGroup> groups)
