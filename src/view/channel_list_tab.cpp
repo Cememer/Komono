@@ -6,15 +6,61 @@
 #include "view/channel_row.hpp"
 #include "view/logo_cache.hpp"
 #include "view/player_activity.hpp"
+#include "view/tab_bar.hpp"
 
 using namespace brls::literals;  // "..."_i18n
 
 namespace komono
 {
 
+namespace
+{
+
+// 本家と同じく、チャンネルがある種別だけを残す。今は放送していないサブチャンネルも出さない
+std::vector<api::ChannelGroup> visibleGroups(const api::ChannelList& channels)
+{
+    std::vector<api::ChannelGroup> groups;
+    for (const api::ChannelGroup& group : channels)
+    {
+        api::ChannelGroup visible{group.type, {}};
+        for (const api::Channel& channel : group.channels)
+            if (channel.isDisplay)
+                visible.channels.push_back(channel);
+        if (!visible.channels.empty())
+            groups.push_back(std::move(visible));
+    }
+    return groups;
+}
+
+std::string typeLabel(api::ChannelType type)
+{
+    return brls::getStr(std::string("komono/channels/type/") + api::channelTypeName(type));
+}
+
+}  // namespace
+
 ChannelListTab::ChannelListTab()
 {
     inflateFromXMLRes("xml/tabs/channel_list.xml");
+
+    types_->setOnSelect([this](size_t index) { showType(index); });
+
+    // 一覧の行にフォーカスがあるときに L / R で種別を切り替える。案内は下部に出さない
+    registerAction(
+        "", brls::BUTTON_LB,
+        [this](brls::View*) {
+            types_->selectPrevious();
+            return true;
+        },
+        true, false, brls::SOUND_FOCUS_SIDEBAR);
+    registerAction(
+        "", brls::BUTTON_RB,
+        [this](brls::View*) {
+            types_->selectNext();
+            return true;
+        },
+        true, false, brls::SOUND_FOCUS_SIDEBAR);
+
     load();
 }
 
@@ -27,7 +73,7 @@ void ChannelListTab::showMessage(const std::string& text)
 {
     message_->setText(text);
     message_->setVisibility(brls::Visibility::VISIBLE);
-    scroll_->setVisibility(brls::Visibility::GONE);
+    content_->setVisibility(brls::Visibility::GONE);
 }
 
 void ChannelListTab::load()
@@ -56,57 +102,97 @@ void ChannelListTab::load()
                 showMessage(apiErrorTextWithDetail(result.error));
                 return;
             }
-            showChannels(*result.value);
+            showChannels(visibleGroups(*result.value));
         });
     });
 }
 
-void ChannelListTab::showChannels(const api::ChannelList& channels)
+void ChannelListTab::showChannels(std::vector<api::ChannelGroup> groups)
 {
-    list_->clearViews();
-    rows_.clear();
-
-    std::vector<std::string> logosToFetch;
-    for (const api::ChannelGroup& group : channels)
-    {
-        // 今は放送していないサブチャンネルは、本家と同じく出さない
-        std::vector<const api::Channel*> visible;
-        for (const api::Channel& channel : group.channels)
-            if (channel.isDisplay)
-                visible.push_back(&channel);
-        if (visible.empty())
-            continue;
-
-        auto* header = new brls::Header();
-        header->setTitle(brls::getStr(std::string("komono/channels/type/") + api::channelTypeName(group.type)));
-        list_->addView(header);
-
-        for (const api::Channel* channel : visible)
-        {
-            auto* row = new ChannelRow(*channel);
-            row->registerClickAction([this, channel = *channel](brls::View*) {
-                play(channel);
-                return true;
-            });
-            list_->addView(row);
-            rows_[channel->displayChannelId] = row;
-
-            if (const std::string* logo = LogoCache::shared().find(serverUrl_, channel->displayChannelId))
-                row->setLogo(*logo);
-            else
-                logosToFetch.push_back(channel->displayChannelId);
-        }
-    }
-
-    if (rows_.empty())
+    if (groups.empty())
     {
         showMessage("komono/channels/empty"_i18n);
         return;
     }
 
+    groups_ = std::move(groups);
+
+    // 選んでいた種別が無くなっていたら、先頭の種別を選ぶ
+    size_t selected = 0;
+    std::vector<std::string> labels;
+    for (size_t i = 0; i < groups_.size(); i++)
+    {
+        if (groups_[i].type == selectedType_)
+            selected = i;
+        labels.push_back(typeLabel(groups_[i].type));
+    }
+    selectedType_ = groups_[selected].type;
+    types_->setTabs(labels, selected);
+
+    buildRows();
+
     message_->setVisibility(brls::Visibility::GONE);
-    scroll_->setVisibility(brls::Visibility::VISIBLE);
+    content_->setVisibility(brls::Visibility::VISIBLE);
+}
+
+void ChannelListTab::buildRows()
+{
+    list_->clearViews();
+    pages_.clear();
+    rows_.clear();
+
+    std::vector<std::string> logosToFetch;
+    for (const api::ChannelGroup& group : groups_)
+    {
+        // 種別ごとに行を入れ物にまとめ、選んでいない種別は隠しておく
+        auto* page = new brls::Box(brls::Axis::COLUMN);
+        page->setAlignItems(brls::AlignItems::STRETCH);
+        page->setVisibility(group.type == selectedType_ ? brls::Visibility::VISIBLE : brls::Visibility::GONE);
+
+        for (const api::Channel& channel : group.channels)
+        {
+            auto* row = new ChannelRow(channel);
+            row->registerClickAction([this, id = channel.displayChannelId](brls::View*) {
+                play(id);
+                return true;
+            });
+            page->addView(row);
+            rows_[channel.displayChannelId] = row;
+
+            if (const std::string* logo = LogoCache::shared().find(serverUrl_, channel.displayChannelId))
+                row->setLogo(*logo);
+            else
+                logosToFetch.push_back(channel.displayChannelId);
+        }
+
+        list_->addView(page);
+        pages_.push_back(page);
+    }
+
     loadLogos(std::move(logosToFetch));
+}
+
+void ChannelListTab::showType(size_t index)
+{
+    if (index >= groups_.size())
+        return;
+
+    const bool hadFocus = listHasFocus();
+    selectedType_       = groups_[index].type;
+    for (size_t i = 0; i < pages_.size(); i++)
+        pages_[i]->setVisibility(i == index ? brls::Visibility::VISIBLE : brls::Visibility::GONE);
+
+    scroll_->setContentOffsetY(0, false);
+    if (hadFocus)
+        brls::Application::giveFocus(pages_[index]);
+}
+
+bool ChannelListTab::listHasFocus()
+{
+    for (brls::View* view = brls::Application::getCurrentFocus(); view; view = view->getParent())
+        if (view == list_.getView())
+            return true;
+    return false;
 }
 
 void ChannelListTab::loadLogos(std::vector<std::string> displayChannelIds)
@@ -143,11 +229,11 @@ void ChannelListTab::loadLogos(std::vector<std::string> displayChannelIds)
     });
 }
 
-void ChannelListTab::play(const api::Channel& channel)
+void ChannelListTab::play(const std::string& displayChannelId)
 {
     const Settings& settings = SettingsStore::shared().get();
     const std::string url =
-        api::KonomiTVClient::liveStreamUrl(settings.serverUrl, channel.displayChannelId, settings.defaultQuality);
+        api::KonomiTVClient::liveStreamUrl(settings.serverUrl, displayChannelId, settings.defaultQuality);
     brls::Application::pushActivity(new PlayerActivity(url));
 }
 

@@ -13,9 +13,10 @@ namespace komono
 {
 
 class ChannelRow;
+class TabBar;
 
-// 「テレビを見る」タブ。チャンネル一覧を取得して並べ、A で選んだチャンネルを既定の画質で再生する。
-// 放送種別ごとに見出しを付けて縦に並べる (種別のタブと L / R での切り替えは M3 で作る)
+// 「テレビを見る」タブ。チャンネル一覧を取得し、上に放送種別のタブ、その下に選んだ種別のチャンネルを並べる。
+// 種別は L / R で切り替え、A で選んだチャンネルを既定の画質で再生する
 class ChannelListTab : public brls::Box
 {
   public:
@@ -26,15 +27,23 @@ class ChannelListTab : public brls::Box
   private:
     void load();
     void showMessage(const std::string& text);
-    void showChannels(const api::ChannelList& channels);
+    void showChannels(std::vector<api::ChannelGroup> groups);
+    void buildRows();
+    void showType(size_t index);
+    bool listHasFocus();
     void loadLogos(std::vector<std::string> displayChannelIds);
-    void play(const api::Channel& channel);
+    void play(const std::string& displayChannelId);
 
     BRLS_BIND(brls::Label, message_, "channels/message");
+    BRLS_BIND(brls::Box, content_, "channels/content");
+    BRLS_BIND(TabBar, types_, "channels/types");
     BRLS_BIND(brls::ScrollingFrame, scroll_, "channels/scroll");
     BRLS_BIND(brls::Box, list_, "channels/list");
 
     std::string serverUrl_;
+    std::vector<api::ChannelGroup> groups_;  // チャンネルがある種別だけ。タブと同じ順
+    api::ChannelType selectedType_ = api::ChannelType::GR;
+    std::vector<brls::Box*> pages_;                      // 種別ごとの行の入れ物。groups_ と同じ順
     std::unordered_map<std::string, ChannelRow*> rows_;  // display_channel_id -> 行
     AliveToken aliveToken_;
 };

@@ -1,4 +1,4 @@
-<!-- 「テレビを見る」タブ。チャンネルの行を縦に並べる -->
+<!-- 「テレビを見る」タブ。上に放送種別のタブ、その下に選んだ種別のチャンネルの行を縦に並べる -->
 <brls:Box
     width="auto"
     height="auto"
@@ -13,24 +13,41 @@
         verticalAlign="center"
         text="@i18n/komono/channels/loading" />
 
-    <brls:ScrollingFrame
-        id="channels/scroll"
+    <brls:Box
+        id="channels/content"
         width="auto"
         height="auto"
         grow="1.0"
+        axis="column"
         visibility="gone">
 
-        <brls:Box
-            id="channels/list"
+        <TabBar
+            id="channels/types"
             width="auto"
             height="auto"
-            axis="column"
-            alignItems="stretch"
-            paddingTop="@style/brls/sidebar/padding_top"
-            paddingRight="@style/brls/sidebar/padding_right"
-            paddingBottom="@style/brls/sidebar/padding_bottom"
-            paddingLeft="@style/brls/sidebar/padding_right" />
+            marginTop="24"
+            marginRight="@style/brls/sidebar/padding_right"
+            marginLeft="@style/brls/sidebar/padding_right" />
 
-    </brls:ScrollingFrame>
+        <brls:ScrollingFrame
+            id="channels/scroll"
+            width="auto"
+            height="auto"
+            grow="1.0">
+
+            <brls:Box
+                id="channels/list"
+                width="auto"
+                height="auto"
+                axis="column"
+                alignItems="stretch"
+                paddingTop="16"
+                paddingRight="@style/brls/sidebar/padding_right"
+                paddingBottom="@style/brls/sidebar/padding_bottom"
+                paddingLeft="@style/brls/sidebar/padding_right" />
+
+        </brls:ScrollingFrame>
+
+    </brls:Box>
 
 </brls:Box>
