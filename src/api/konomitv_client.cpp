@@ -1,0 +1,64 @@
+#include "api/konomitv_client.hpp"
+
+#include "api/channel_json.hpp"
+#include "net/http_client.hpp"
+
+namespace komono::api
+{
+
+KonomiTVClient::KonomiTVClient(std::string serverUrl)
+    : serverUrl_(std::move(serverUrl))
+    , http_(std::make_unique<net::HttpClient>())
+{
+}
+
+KonomiTVClient::~KonomiTVClient() = default;
+
+ApiResult<std::string> KonomiTVClient::get(const std::string& path)
+{
+    ApiResult<std::string> result;
+    net::HttpResponse response = http_->get(serverUrl_ + path);
+
+    if (!response.error.empty())
+    {
+        result.error = {ApiErrorKind::Network, 0, response.error};
+        return result;
+    }
+    if (!response.ok())
+    {
+        result.error = {ApiErrorKind::Http, response.status, "HTTP " + std::to_string(response.status)};
+        return result;
+    }
+
+    result.value = std::move(response.body);
+    return result;
+}
+
+ApiResult<ChannelList> KonomiTVClient::fetchChannels()
+{
+    ApiResult<ChannelList> result;
+    ApiResult<std::string> body = get("/api/channels");
+    if (!body)
+    {
+        result.error = body.error;
+        return result;
+    }
+
+    std::string parseError;
+    result.value = parseChannelList(*body.value, parseError);
+    if (!result.value)
+        result.error = {ApiErrorKind::Parse, 0, parseError};
+    return result;
+}
+
+ApiResult<std::string> KonomiTVClient::fetchLogo(const std::string& displayChannelId)
+{
+    return get("/api/channels/" + displayChannelId + "/logo");
+}
+
+std::string KonomiTVClient::liveStreamUrl(const std::string& displayChannelId, const std::string& quality) const
+{
+    return serverUrl_ + "/api/streams/live/" + displayChannelId + "/" + quality + "/mpegts";
+}
+
+}  // namespace komono::api

@@ -1,0 +1,76 @@
+#pragma once
+
+#include <memory>
+#include <optional>
+#include <string>
+
+#include "api/channel.hpp"
+
+namespace komono::net
+{
+class HttpClient;
+}
+
+namespace komono::api
+{
+
+// API の呼び出しに失敗した理由
+enum class ApiErrorKind
+{
+    Network,  // サーバーに繋がらない (名前解決・接続・TLS・タイムアウト)
+    Http,     // サーバーがエラーを返した (4xx / 5xx)
+    Parse,    // 応答の形が想定と違う
+};
+
+struct ApiError
+{
+    ApiErrorKind kind = ApiErrorKind::Network;
+    long httpStatus   = 0;
+    std::string detail;  // ログ用の詳しい理由
+};
+
+// API の結果。value が無ければ error に理由が入る
+template <typename T>
+struct ApiResult
+{
+    std::optional<T> value;
+    ApiError error;
+
+    explicit operator bool() const
+    {
+        return value.has_value();
+    }
+};
+
+// KonomiTV サーバーの API クライアント。
+// 呼び出しは通信が終わるまで戻らないため、UI のスレッドからは呼ばない。
+// 接続を使い回すため、1 つのインスタンスを複数のスレッドから同時に使ってはいけない。
+class KonomiTVClient
+{
+  public:
+    // serverUrl は normalizeServerUrl() で整えたもの
+    explicit KonomiTVClient(std::string serverUrl);
+    ~KonomiTVClient();
+
+    const std::string& serverUrl() const
+    {
+        return serverUrl_;
+    }
+
+    // GET /api/channels
+    ApiResult<ChannelList> fetchChannels();
+
+    // GET /api/channels/{display_channel_id}/logo。画像 (ふつうは PNG) のバイト列を返す
+    ApiResult<std::string> fetchLogo(const std::string& displayChannelId);
+
+    // ライブ配信 (MPEG-TS) の URL。再生は mpv が直接この URL を開く
+    std::string liveStreamUrl(const std::string& displayChannelId, const std::string& quality) const;
+
+  private:
+    ApiResult<std::string> get(const std::string& path);
+
+    std::string serverUrl_;
+    std::unique_ptr<net::HttpClient> http_;
+};
+
+}  // namespace komono::api
