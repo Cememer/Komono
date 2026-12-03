@@ -3,7 +3,10 @@
     "title": "Komono - KonomiTV Client for Switch"
   },
   "main": {
-    "test_play": "テスト再生"
+    "test_play": "テスト再生",
+    "tabs": {
+      "settings": "設定"
+    }
   },
   "player": {
     "back": "戻る",
@@ -22,5 +25,23 @@
     "stats_receive": "受信速度",
     "stats_bitrate": "映像",
     "stats_cache": "先読み"
+  },
+  "settings": {
+    "header_server": "サーバー",
+    "server_url": "サーバーの URL",
+    "server_url_hint": "例: 192.168.1.10 または https://192-168-1-10.local.konomi.tv:7000",
+    "not_set": "未設定",
+    "invalid_url": "URL の形が正しくありません",
+    "save_failed": "設定を保存できませんでした",
+    "check": "接続を確かめる",
+    "checking": "確かめています…",
+    "check_ok": "{} チャンネルを取得しました",
+    "header_playback": "再生",
+    "default_quality": "既定の画質"
+  },
+  "api_error": {
+    "network": "サーバーに繋がりません",
+    "http": "サーバーがエラーを返しました (HTTP {})",
+    "parse": "サーバーの応答を読めません"
   }
 }

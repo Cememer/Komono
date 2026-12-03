@@ -1,0 +1,126 @@
+#include "view/settings_tab.hpp"
+
+#include <algorithm>
+
+#include "api/konomitv_client.hpp"
+#include "api/quality.hpp"
+#include "api/server_url.hpp"
+#include "config/settings.hpp"
+#include "view/api_error_text.hpp"
+
+using namespace brls::literals;  // "..."_i18n
+
+namespace komono
+{
+
+namespace
+{
+
+// URL は長いので、Switch のキーボードで打てる長さに余裕を持たせる
+constexpr int SERVER_URL_MAX_LENGTH = 256;
+
+}  // namespace
+
+SettingsTab::SettingsTab()
+{
+    inflateFromXMLRes("xml/tabs/settings.xml");
+
+    showServerUrl();
+    serverUrlCell_->registerClickAction([this](brls::View*) {
+        editServerUrl();
+        return true;
+    });
+
+    checkCell_->registerClickAction([this](brls::View*) {
+        checkConnection();
+        return true;
+    });
+
+    const auto& qualities = api::liveQualities();
+    const auto current    = std::find(qualities.begin(), qualities.end(), SettingsStore::shared().get().defaultQuality);
+    const int selected    = current == qualities.end() ? 0 : static_cast<int>(current - qualities.begin());
+    qualityCell_->init("komono/settings/default_quality"_i18n, qualities, selected, [](int index) {
+        Settings settings       = SettingsStore::shared().get();
+        settings.defaultQuality = api::liveQualities().at(index);
+        if (!SettingsStore::shared().update(settings))
+            brls::Application::notify("komono/settings/save_failed"_i18n);
+    });
+}
+
+brls::View* SettingsTab::create()
+{
+    return new SettingsTab();
+}
+
+void SettingsTab::showServerUrl()
+{
+    const std::string& url = SettingsStore::shared().get().serverUrl;
+    serverUrlCell_->setDetailText(url.empty() ? "komono/settings/not_set"_i18n : url);
+    checkCell_->setDetailText("");
+}
+
+void SettingsTab::editServerUrl()
+{
+    brls::Application::getImeManager()->openForText(
+        [this](std::string text) { applyServerUrl(text); }, "komono/settings/server_url"_i18n,
+        "komono/settings/server_url_hint"_i18n, SERVER_URL_MAX_LENGTH, SettingsStore::shared().get().serverUrl);
+}
+
+void SettingsTab::applyServerUrl(const std::string& input)
+{
+    const std::string url = api::normalizeServerUrl(input);
+    if (url.empty())
+    {
+        brls::Application::notify("komono/settings/invalid_url"_i18n);
+        return;
+    }
+
+    Settings settings  = SettingsStore::shared().get();
+    settings.serverUrl = url;
+    if (!SettingsStore::shared().update(settings))
+        brls::Application::notify("komono/settings/save_failed"_i18n);
+
+    showServerUrl();
+    checkConnection();
+}
+
+void SettingsTab::checkConnection()
+{
+    const std::string url = SettingsStore::shared().get().serverUrl;
+    if (url.empty())
+    {
+        checkCell_->setDetailText("komono/settings/not_set"_i18n);
+        return;
+    }
+    if (checking_)
+        return;
+
+    checking_ = true;
+    checkCell_->setDetailText("komono/settings/checking"_i18n);
+
+    auto alive = aliveToken_.watch();
+    brls::async([this, alive, url] {
+        api::KonomiTVClient client(url);
+        api::ApiResult<api::ChannelList> result = client.fetchChannels();
+
+        brls::sync([this, alive, url, result] {
+            if (!*alive)
+                return;
+            checking_ = false;
+
+            if (!result)
+            {
+                brls::Logger::warning("settings: connection check to {} failed: {}", url, result.error.detail);
+                checkCell_->setDetailText(apiErrorText(result.error));
+                return;
+            }
+
+            size_t count = 0;
+            for (const auto& group : *result.value)
+                count += group.channels.size();
+            checkCell_->setDetailText(brls::getStr("komono/settings/check_ok", count));
+        });
+    });
+}
+
+}  // namespace komono

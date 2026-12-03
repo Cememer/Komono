@@ -7,6 +7,7 @@
 #include "net/http_client.hpp"
 #include "view/main_activity.hpp"
 #include "view/player_activity.hpp"
+#include "view/settings_tab.hpp"
 
 using namespace brls::literals;  // "..."_i18n
 
@@ -28,6 +29,8 @@ int main(int argc, char* argv[])
         brls::Logger::error("Unable to init Borealis application");
         return EXIT_FAILURE;
     }
+
+    brls::Application::registerXMLView("SettingsTab", komono::SettingsTab::create);
 
     brls::Application::createWindow("komono/app/title"_i18n);
     brls::Application::getPlatform()->setThemeVariant(brls::ThemeVariant::DARK);

@@ -1,0 +1,42 @@
+<!-- 設定タブ。サーバーの URL と既定の画質 -->
+<brls:Box
+    width="auto"
+    height="auto">
+
+    <brls:ScrollingFrame
+        width="auto"
+        height="auto"
+        grow="1.0">
+
+        <brls:Box
+            width="auto"
+            height="auto"
+            axis="column"
+            alignItems="stretch"
+            paddingTop="@style/brls/sidebar/padding_top"
+            paddingRight="@style/brls/sidebar/padding_right"
+            paddingBottom="@style/brls/sidebar/padding_bottom"
+            paddingLeft="@style/brls/sidebar/padding_left">
+
+            <brls:Header
+                title="@i18n/komono/settings/header_server" />
+
+            <brls:DetailCell
+                id="settings/server_url"
+                title="@i18n/komono/settings/server_url" />
+
+            <brls:DetailCell
+                id="settings/check"
+                title="@i18n/komono/settings/check" />
+
+            <brls:Header
+                title="@i18n/komono/settings/header_playback" />
+
+            <brls:SelectorCell
+                id="settings/default_quality" />
+
+        </brls:Box>
+
+    </brls:ScrollingFrame>
+
+</brls:Box>
