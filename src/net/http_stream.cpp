@@ -7,6 +7,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstring>
+#include <iterator>
 #include <mutex>
 #include <thread>
 #include <vector>
@@ -24,12 +25,52 @@ std::mutex activeMutex;
 std::condition_variable activeCond;
 int activeTransfers = 0;
 
+// HttpStream が手放した転送のスレッド。exited はスレッドの関数を抜ける直前に true になる。
+// Switch (libnx) は pthread_detach に対応しておらず (ENOSYS を返し、std::thread::detach() が例外で落ちる)、
+// 手放したスレッドも join しないと資源が残るので、ここで預かって終わったものから join する
+struct RetiredThread
+{
+    std::thread thread;
+    std::shared_ptr<const std::atomic<bool>> exited;
+};
+
+std::mutex retiredMutex;
+// アプリの終了時に、終わっていないスレッドの std::thread を破棄して落ちないよう、解放しない
+auto* retiredThreads = new std::vector<RetiredThread>();
+
+// 終わったスレッドを join する。関数を抜ける直前なので、待ってもごく短い
+void joinExitedThreads()
+{
+    std::vector<RetiredThread> exited;
+    {
+        std::lock_guard lock(retiredMutex);
+        auto& list     = *retiredThreads;
+        const auto mid = std::partition(list.begin(), list.end(), [](const RetiredThread& t) { return !*t.exited; });
+        std::move(mid, list.end(), std::back_inserter(exited));
+        list.erase(mid, list.end());
+    }
+    for (auto& t : exited)
+        t.thread.join();
+}
+
+void retireThread(std::thread thread, std::shared_ptr<const std::atomic<bool>> exited)
+{
+    {
+        std::lock_guard lock(retiredMutex);
+        retiredThreads->push_back({std::move(thread), std::move(exited)});
+    }
+    joinExitedThreads();
+}
+
 }  // namespace
 
 void waitForHttpStreams(int timeoutMs)
 {
-    std::unique_lock lock(activeMutex);
-    activeCond.wait_for(lock, std::chrono::milliseconds(timeoutMs), [] { return activeTransfers == 0; });
+    {
+        std::unique_lock lock(activeMutex);
+        activeCond.wait_for(lock, std::chrono::milliseconds(timeoutMs), [] { return activeTransfers == 0; });
+    }
+    joinExitedThreads();
 }
 
 struct HttpStream::Transfer
@@ -48,6 +89,7 @@ struct HttpStream::Transfer
     std::string error;
     long httpStatus = 0;  // 転送が終わったときに入れる
     std::atomic<bool> cancelled{false};
+    std::atomic<bool> exited{false};  // 転送のスレッドが関数を抜ける
 
     // 受け取ったデータをバッファに足す。打ち切られたら false
     bool write(const char* data, size_t length)
@@ -136,17 +178,22 @@ HttpStream::HttpStream(std::string url, Options options)
         activeTransfers++;
     }
     // スレッドは Transfer を共有して持つので、HttpStream が先に消えても安全に終われる
-    std::thread([transfer = transfer_, url = url_, options] {
+    thread_ = std::thread([transfer = transfer_, url = url_, options] {
         transfer->run(url, options);
-        std::lock_guard lock(activeMutex);
-        activeTransfers--;
-        activeCond.notify_all();
-    }).detach();
+        {
+            std::lock_guard lock(activeMutex);
+            activeTransfers--;
+            activeCond.notify_all();
+        }
+        transfer->exited = true;
+    });
 }
 
 HttpStream::~HttpStream()
 {
     cancel();
+    // 終わるのは待たずに預け、後で join する
+    retireThread(std::move(thread_), std::shared_ptr<const std::atomic<bool>>(transfer_, &transfer_->exited));
 }
 
 void HttpStream::cancel()

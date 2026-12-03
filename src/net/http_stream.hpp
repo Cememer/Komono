@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <thread>
 
 namespace komono::net
 {
@@ -13,6 +14,7 @@ namespace komono::net
 // バッファが一杯のあいだは受信を止めるので、読む側が遅くてもメモリは増えない。
 // read() は UI のスレッド以外から呼ぶ。cancel() と破棄はどのスレッドからでもよい。
 // 破棄しても転送のスレッドの終了は待たない (libcurl が打ち切りに気づくまで最大 1 秒ほどかかるため)。
+// 手放したスレッドは http_stream.cpp で預かり、終わったものから join する。
 class HttpStream
 {
   public:
@@ -56,6 +58,7 @@ class HttpStream
 
     const std::string url_;
     std::shared_ptr<Transfer> transfer_;
+    std::thread thread_;
 };
 
 // 打ち切った HttpStream の転送のスレッドが終わるのを、最大 timeoutMs ミリ秒待つ。
