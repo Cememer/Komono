@@ -12,6 +12,7 @@ FROM debian:bookworm-slim
 #   libx11-dev ほか X11 / Wayland / GL のヘッダ : Borealis同梱のGLFWのビルド
 #   libdbus-1-dev : Borealis(Linux)の画面スリープ抑止などで使用
 #   libmpv-dev : 映像の再生
+#   libcurl4-openssl-dev : KonomiTV への HTTPS 通信
 # 実行時ライブラリ
 #   libgl1-mesa-dri / libegl1 : WSLg等でOpenGLを描画する(ソフトウェアレンダリング含む)
 #   dbus : コンテナにはセッションバスが無く、Borealisが接続失敗時に異常終了するため、
@@ -37,6 +38,7 @@ RUN apt-get update \
         libegl-dev \
         libdbus-1-dev \
         libmpv-dev \
+        libcurl4-openssl-dev \
         libgl1-mesa-dri \
         libegl1 \
         libglx-mesa0 \
