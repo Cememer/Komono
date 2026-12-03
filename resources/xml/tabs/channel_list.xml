@@ -1,0 +1,36 @@
+<!-- 「テレビを見る」タブ。チャンネルの行を縦に並べる -->
+<brls:Box
+    width="auto"
+    height="auto"
+    axis="column">
+
+    <brls:Label
+        id="channels/message"
+        width="auto"
+        height="auto"
+        grow="1.0"
+        horizontalAlign="center"
+        verticalAlign="center"
+        text="@i18n/komono/channels/loading" />
+
+    <brls:ScrollingFrame
+        id="channels/scroll"
+        width="auto"
+        height="auto"
+        grow="1.0"
+        visibility="gone">
+
+        <brls:Box
+            id="channels/list"
+            width="auto"
+            height="auto"
+            axis="column"
+            alignItems="stretch"
+            paddingTop="@style/brls/sidebar/padding_top"
+            paddingRight="@style/brls/sidebar/padding_right"
+            paddingBottom="@style/brls/sidebar/padding_bottom"
+            paddingLeft="@style/brls/sidebar/padding_right" />
+
+    </brls:ScrollingFrame>
+
+</brls:Box>

@@ -7,7 +7,7 @@
 namespace komono
 {
 
-// アプリの最初の画面。左のサイドバーで「設定」(SettingsTab) などのタブ を切り替える。
+// アプリの最初の画面。左のサイドバーで「テレビを見る」(ChannelListTab) と「設定」(SettingsTab) を切り替える。
 // テスト用の URL が指定されていれば、X でその URL を再生できる。
 class MainActivity : public brls::Activity
 {

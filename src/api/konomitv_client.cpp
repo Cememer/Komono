@@ -56,9 +56,10 @@ ApiResult<std::string> KonomiTVClient::fetchLogo(const std::string& displayChann
     return get("/api/channels/" + displayChannelId + "/logo");
 }
 
-std::string KonomiTVClient::liveStreamUrl(const std::string& displayChannelId, const std::string& quality) const
+std::string KonomiTVClient::liveStreamUrl(const std::string& serverUrl, const std::string& displayChannelId,
+                                          const std::string& quality)
 {
-    return serverUrl_ + "/api/streams/live/" + displayChannelId + "/" + quality + "/mpegts";
+    return serverUrl + "/api/streams/live/" + displayChannelId + "/" + quality + "/mpegts";
 }
 
 }  // namespace komono::api

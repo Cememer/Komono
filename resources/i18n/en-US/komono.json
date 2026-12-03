@@ -5,6 +5,7 @@
   "main": {
     "test_play": "Test playback",
     "tabs": {
+      "live": "Watch TV",
       "settings": "Settings"
     }
   },
@@ -25,6 +26,20 @@
     "stats_receive": "Receive rate",
     "stats_bitrate": "video",
     "stats_cache": "Buffered"
+  },
+  "channels": {
+    "loading": "Loading channels…",
+    "no_server": "Enter the server URL in Settings",
+    "empty": "No channels to watch",
+    "no_program": "No program information",
+    "type": {
+      "GR": "Terrestrial",
+      "BS": "BS",
+      "CS": "CS",
+      "CATV": "CATV",
+      "SKY": "SKY",
+      "BS4K": "BS4K"
+    }
   },
   "settings": {
     "header_server": "Server",

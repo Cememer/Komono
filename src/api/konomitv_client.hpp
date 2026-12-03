@@ -64,7 +64,8 @@ class KonomiTVClient
     ApiResult<std::string> fetchLogo(const std::string& displayChannelId);
 
     // ライブ配信 (MPEG-TS) の URL。再生は mpv が直接この URL を開く
-    std::string liveStreamUrl(const std::string& displayChannelId, const std::string& quality) const;
+    static std::string liveStreamUrl(const std::string& serverUrl, const std::string& displayChannelId,
+                                     const std::string& quality);
 
   private:
     ApiResult<std::string> get(const std::string& path);

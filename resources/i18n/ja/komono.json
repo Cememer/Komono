@@ -5,6 +5,7 @@
   "main": {
     "test_play": "テスト再生",
     "tabs": {
+      "live": "テレビを見る",
       "settings": "設定"
     }
   },
@@ -25,6 +26,20 @@
     "stats_receive": "受信速度",
     "stats_bitrate": "映像",
     "stats_cache": "先読み"
+  },
+  "channels": {
+    "loading": "チャンネル一覧を読み込んでいます…",
+    "no_server": "「設定」でサーバーの URL を入力してください",
+    "empty": "視聴できるチャンネルがありません",
+    "no_program": "番組情報がありません",
+    "type": {
+      "GR": "地デジ",
+      "BS": "BS",
+      "CS": "CS",
+      "CATV": "CATV",
+      "SKY": "SKY",
+      "BS4K": "BS4K"
+    }
   },
   "settings": {
     "header_server": "サーバー",

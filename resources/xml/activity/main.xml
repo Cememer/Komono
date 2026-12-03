@@ -1,9 +1,15 @@
-<!-- メイン画面。左のサイドバーでタブを切り替える -->
+<!-- メイン画面。左のサイドバーで「テレビを見る」と「設定」を切り替える -->
 <brls:AppletFrame
     footerHidden="false">
 
     <brls:TabFrame
         title="@i18n/komono/app/title">
+
+        <brls:Tab label="@i18n/komono/main/tabs/live">
+            <ChannelListTab />
+        </brls:Tab>
+
+        <brls:Separator />
 
         <brls:Tab label="@i18n/komono/main/tabs/settings">
             <SettingsTab />

@@ -5,6 +5,7 @@
 #include "config/launch_options.hpp"
 #include "config/settings.hpp"
 #include "net/http_client.hpp"
+#include "view/channel_list_tab.hpp"
 #include "view/main_activity.hpp"
 #include "view/player_activity.hpp"
 #include "view/settings_tab.hpp"
@@ -30,6 +31,7 @@ int main(int argc, char* argv[])
         return EXIT_FAILURE;
     }
 
+    brls::Application::registerXMLView("ChannelListTab", komono::ChannelListTab::create);
     brls::Application::registerXMLView("SettingsTab", komono::SettingsTab::create);
 
     brls::Application::createWindow("komono/app/title"_i18n);
