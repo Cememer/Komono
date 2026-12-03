@@ -8,6 +8,8 @@
 
 #include "api/live_stream_status.hpp"
 #include "view/alive_token.hpp"
+#include "view/live_lineup.hpp"
+#include "view/playback_source.hpp"
 
 namespace komono
 {
@@ -19,28 +21,22 @@ class EventSource;
 
 class LoadingOverlay;
 class MpvPlayer;
+class PlayerInfoPanel;
+class StatsOverlay;
 class StatsRecorder;
-struct PlayerStats;
+class VideoView;
 
-// 再生するもの
-struct PlaybackSource
-{
-    // テスト用の URL から作る。KonomiTV のライブ配信の URL なら、イベント API の URL も入れる
-    static PlaybackSource fromTestUrl(const std::string& url);
-
-    std::string streamUrl;
-    // KonomiTV のライブ配信のイベント API の URL。あれば「チューナーを起動しています…」などの状態を
-    // 読み込み中の画面に出し、配信できなかったときはサーバーが返した理由を出す。空なら出さない
-    std::string eventsUrl;
-};
-
-// 1 つの配信を全画面で再生する画面。
-// 再生が始まるまでは、読み込みの状況を画面の中央に出す。
+// 配信を全画面で再生する画面。
+// 再生が始まるまでは、チャンネル名と読み込みの状況を画面の中央に出す。
 // 技術検証用の統計 (HW デコードの有無や受信速度など) は Y で重ねて表示でき、CSV にも残す。
-//   B: 戻る / Y: 統計の表示を切り替える
+//   B: 戻る / 上下: チャンネルを切り替える / A・+: 番組情報と画質の切り替え / Y: 統計の表示を切り替える
+// テスト用の URL を再生するときは、チャンネルと画質は切り替えられない。
 class PlayerActivity : public brls::Activity
 {
   public:
+    // KonomiTV のチャンネルを見る
+    explicit PlayerActivity(LiveLineup lineup);
+    // テスト用の URL などを再生する
     explicit PlayerActivity(PlaybackSource source);
     ~PlayerActivity() override;
 
@@ -48,18 +44,36 @@ class PlayerActivity : public brls::Activity
     void onContentAvailable() override;
 
   private:
+    void registerActions();
+
+    // source_ (チャンネルを見るときは lineup_ の今のチャンネル) の再生を始める
+    void startPlayback();
+    void stopPlayback();
+    void switchChannel(int delta);
+    void changeQuality(const std::string& quality);
+    void cancelPendingStart();
+
+    void openInfo();
+    void closeInfo();
+    void refreshChannelInfo();
+
     void startLiveEvents();
     void onLiveStatus(const api::LiveStreamStatus& status, bool initial);
     void updateOverlay();
     std::string loadingText() const;
 
     void updateStats();
-    std::string formatStats(const PlayerStats& stats) const;
 
+    std::optional<LiveLineup> lineup_;
     PlaybackSource source_;
     std::unique_ptr<MpvPlayer> player_;
     std::unique_ptr<StatsRecorder> recorder_;
     std::unique_ptr<net::EventSource> liveEvents_;
+
+    // 再生を始め直すたびに増やす。前の配信の状態が後から届いても無視するために使う
+    unsigned int playbackGeneration_ = 0;
+    // チャンネルを切り替えた後、再生を始めるまでの待ち (brls::delay の ID)。0 なら待っていない
+    size_t pendingStart_ = 0;
 
     // ライブ配信の最新の状態
     std::optional<api::LiveStreamStatus> liveStatus_;
@@ -68,9 +82,10 @@ class PlayerActivity : public brls::Activity
     // サーバーが配信を止めた理由。空でなければエラーとして出す
     std::string liveError_;
 
-    LoadingOverlay* overlay_ = nullptr;
-    brls::Box* statsBox_     = nullptr;
-    brls::Label* statsLabel_ = nullptr;
+    VideoView* video_         = nullptr;
+    LoadingOverlay* overlay_  = nullptr;
+    PlayerInfoPanel* info_    = nullptr;
+    StatsOverlay* stats_      = nullptr;
     brls::RepeatingTimer statsTimer_;
     bool showStats_ = false;
 

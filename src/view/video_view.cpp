@@ -116,7 +116,8 @@ void VideoView::draw(NVGcontext* vg, float x, float y, float width, float height
         player_.render(fbo_, pixelWidth, pixelHeight, resized);
     }
 
-    if (!image_)
+    // 読み込み中やエラーのときは、FBO に残っている前の配信 (チャンネルを切り替える前) の映像を出さない
+    if (!image_ || player_.state() != PlayerState::Playing)
         return;
 
     NVGpaint paint = nvgImagePattern(vg, x, y, width, height, 0, image_, 1.0f);

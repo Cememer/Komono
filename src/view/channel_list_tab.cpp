@@ -320,13 +320,23 @@ void ChannelListTab::loadLogos(std::vector<std::string> displayChannelIds)
 
 void ChannelListTab::play(const std::string& displayChannelId)
 {
-    const Settings& settings = SettingsStore::shared().get();
-    PlaybackSource source;
-    source.streamUrl =
-        api::KonomiTVClient::liveStreamUrl(settings.serverUrl, displayChannelId, settings.defaultQuality);
-    source.eventsUrl =
-        api::KonomiTVClient::liveStreamEventsUrl(settings.serverUrl, displayChannelId, settings.defaultQuality);
-    brls::Application::pushActivity(new PlayerActivity(std::move(source)));
+    // プレイヤーでは、選んでいる種別のチャンネルを一覧と同じ順に上下で切り替える
+    for (const api::ChannelGroup& group : groups_)
+    {
+        if (group.type != selectedType_)
+            continue;
+
+        for (size_t i = 0; i < group.channels.size(); i++)
+        {
+            if (group.channels[i].displayChannelId != displayChannelId)
+                continue;
+
+            const Settings& settings = SettingsStore::shared().get();
+            brls::Application::pushActivity(
+                new PlayerActivity(LiveLineup(settings.serverUrl, group.channels, i, settings.defaultQuality)));
+            return;
+        }
+    }
 }
 
 }  // namespace komono

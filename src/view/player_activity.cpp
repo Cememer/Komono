@@ -8,6 +8,9 @@
 #include "player/mpv_player.hpp"
 #include "player/stats_recorder.hpp"
 #include "view/loading_overlay.hpp"
+#include "view/player_info_panel.hpp"
+#include "view/program_text.hpp"
+#include "view/stats_overlay.hpp"
 #include "view/video_view.hpp"
 
 using namespace brls::literals;  // "..."_i18n
@@ -19,24 +22,8 @@ namespace
 {
 
 constexpr brls::Time STATS_INTERVAL_MS = 1000;
-
-std::string stateText(PlayerState state)
-{
-    switch (state)
-    {
-        case PlayerState::Idle:
-            return "komono/player/state/idle"_i18n;
-        case PlayerState::Loading:
-            return "komono/player/state/loading"_i18n;
-        case PlayerState::Playing:
-            return "komono/player/state/playing"_i18n;
-        case PlayerState::Ended:
-            return "komono/player/state/ended"_i18n;
-        case PlayerState::Error:
-            return "komono/player/state/error"_i18n;
-    }
-    return {};
-}
+// チャンネルを切り替えてから再生を始めるまでの待ち。続けて押したときに、途中のチャンネルのチューナーを起動しない
+constexpr long SWITCH_DELAY_MS = 600;
 
 const char* liveStateName(api::LiveStreamState state)
 {
@@ -64,9 +51,10 @@ bool isPreparing(api::LiveStreamState state)
 
 }  // namespace
 
-PlaybackSource PlaybackSource::fromTestUrl(const std::string& url)
+PlayerActivity::PlayerActivity(LiveLineup lineup)
+    : PlayerActivity(lineup.source())
 {
-    return {url, api::KonomiTVClient::liveStreamEventsUrlFor(url)};
+    lineup_ = std::move(lineup);
 }
 
 PlayerActivity::PlayerActivity(PlaybackSource source)
@@ -79,6 +67,7 @@ PlayerActivity::PlayerActivity(PlaybackSource source)
 
 PlayerActivity::~PlayerActivity()
 {
+    cancelPendingStart();
     statsTimer_.stop();
     // 状態の受信を先に止める。受信のスレッドが終わるまで待つが、打ち切ればすぐ戻る
     liveEvents_.reset();
@@ -90,45 +79,28 @@ brls::View* PlayerActivity::createContentView()
     auto* root = new brls::Box(brls::Axis::COLUMN);
     root->setBackgroundColor(nvgRGB(0, 0, 0));
 
-    auto* video = new VideoView(*player_);
-    video->setGrow(1.0f);
-    root->addView(video);
+    video_ = new VideoView(*player_);
+    video_->setGrow(1.0f);
+    root->addView(video_);
 
     overlay_ = new LoadingOverlay();
     root->addView(overlay_);
 
-    // 統計は映像の左上に、半透明の枠に入れて重ねる
-    statsBox_ = new brls::Box(brls::Axis::COLUMN);
-    statsBox_->setPositionType(brls::PositionType::ABSOLUTE);
-    statsBox_->setPositionTop(16);
-    statsBox_->setPositionLeft(16);
-    statsBox_->setWidth(560);
-    statsBox_->setPadding(8, 12, 8, 12);
-    statsBox_->setBackgroundColor(nvgRGBA(0, 0, 0, 160));
-    statsBox_->setVisibility(showStats_ ? brls::Visibility::VISIBLE : brls::Visibility::INVISIBLE);
+    stats_ = new StatsOverlay();
+    stats_->setVisibility(showStats_ ? brls::Visibility::VISIBLE : brls::Visibility::INVISIBLE);
+    root->addView(stats_);
 
-    statsLabel_ = new brls::Label();
-    statsLabel_->setFontSize(16);
-    statsLabel_->setTextColor(nvgRGB(255, 255, 255));
-    statsBox_->addView(statsLabel_);
-    root->addView(statsBox_);
+    info_ = new PlayerInfoPanel();
+    info_->setOnQualityChange([this](const std::string& quality) { changeQuality(quality); });
+    info_->setOnClose([this] { closeInfo(); });
+    root->addView(info_);
 
     return root;
 }
 
 void PlayerActivity::onContentAvailable()
 {
-    registerAction("komono/player/back"_i18n, brls::BUTTON_B, [](brls::View*) {
-        brls::Application::popActivity();
-        return true;
-    });
-    registerAction("komono/player/stats"_i18n, brls::BUTTON_Y, [this](brls::View*) {
-        showStats_ = !showStats_;
-        statsBox_->setVisibility(showStats_ ? brls::Visibility::VISIBLE : brls::Visibility::INVISIBLE);
-        if (showStats_)
-            updateStats();
-        return true;
-    });
+    registerActions();
 
     // 再生中は画面が暗くならないようにする
     brls::Application::getPlatform()->disableScreenDimming(true, "Playing live stream", "Komono");
@@ -148,15 +120,165 @@ void PlayerActivity::onContentAvailable()
         });
     });
 
+    startPlayback();
+
+    statsTimer_.setCallback([this] { updateStats(); });
+    statsTimer_.start(STATS_INTERVAL_MS);
+}
+
+void PlayerActivity::registerActions()
+{
+    registerAction("komono/player/back"_i18n, brls::BUTTON_B, [](brls::View*) {
+        brls::Application::popActivity();
+        return true;
+    });
+    registerAction("komono/player/stats"_i18n, brls::BUTTON_Y, [this](brls::View*) {
+        showStats_ = !showStats_;
+        stats_->setVisibility(showStats_ ? brls::Visibility::VISIBLE : brls::Visibility::INVISIBLE);
+        if (showStats_)
+            updateStats();
+        return true;
+    });
+
+    if (!lineup_)
+        return;
+
+    // 映像にフォーカスがあるときだけ効くよう、映像に付ける (番組情報の欄を開いているときは、欄の中を動く)。
+    // + はアプリの終了より先にここで受ける
+    const auto openInfoAction = [this](brls::View*) {
+        openInfo();
+        return true;
+    };
+    video_->registerAction("", brls::BUTTON_A, openInfoAction, true);
+    video_->registerAction("", brls::BUTTON_START, openInfoAction, true);
+    video_->registerAction(
+        "", brls::BUTTON_NAV_UP,
+        [this](brls::View*) {
+            switchChannel(-1);
+            return true;
+        },
+        true, true);
+    video_->registerAction(
+        "", brls::BUTTON_NAV_DOWN,
+        [this](brls::View*) {
+            switchChannel(1);
+            return true;
+        },
+        true, true);
+}
+
+void PlayerActivity::startPlayback()
+{
+    cancelPendingStart();
+    stopPlayback();
+
+    if (lineup_)
+    {
+        source_ = lineup_->source();
+        overlay_->setTitle(channelTitle(lineup_->current()));
+    }
+
     // KonomiTV は /mpegts への接続でチューナーとエンコーダーを起動する。
     // 状態のイベントは並行して受け取り、起動を待たせないよう配信の接続を先に始める
     recorder_->begin(source_.streamUrl);
     player_->load(source_.streamUrl);
     startLiveEvents();
     updateOverlay();
+}
 
-    statsTimer_.setCallback([this] { updateStats(); });
-    statsTimer_.start(STATS_INTERVAL_MS);
+void PlayerActivity::stopPlayback()
+{
+    // 前の配信の状態は、後から届いても使わない
+    playbackGeneration_++;
+    liveEvents_.reset();
+    liveStatus_.reset();
+    liveStarted_ = false;
+    liveError_.clear();
+    player_->stop();
+}
+
+void PlayerActivity::switchChannel(int delta)
+{
+    if (!lineup_ || lineup_->size() < 2)
+        return;
+
+    lineup_->move(delta);
+    brls::Logger::info("player: switch to {}", lineup_->current().displayChannelId);
+
+    // 前の配信はすぐに止めてサーバーのチューナーを空け、続けて押されなくなってから次の配信を始める
+    cancelPendingStart();
+    stopPlayback();
+    overlay_->setTitle(channelTitle(lineup_->current()));
+
+    auto alive    = aliveToken_.watch();
+    pendingStart_ = brls::delay(SWITCH_DELAY_MS, [this, alive] {
+        if (!*alive)
+            return;
+        pendingStart_ = 0;
+        startPlayback();
+    });
+    updateOverlay();
+}
+
+void PlayerActivity::changeQuality(const std::string& quality)
+{
+    if (!lineup_ || quality == lineup_->quality())
+        return;
+
+    brls::Logger::info("player: change quality to {}", quality);
+    lineup_->setQuality(quality);
+    closeInfo();
+    startPlayback();
+}
+
+void PlayerActivity::cancelPendingStart()
+{
+    if (pendingStart_ != 0)
+        brls::cancelDelay(pendingStart_);
+    pendingStart_ = 0;
+}
+
+void PlayerActivity::openInfo()
+{
+    if (!lineup_)
+        return;
+
+    info_->setChannel(lineup_->current());
+    info_->setQuality(lineup_->quality());
+    info_->open();
+    // 一覧を取得した後に番組が変わっているかもしれないので、取得し直す
+    refreshChannelInfo();
+}
+
+void PlayerActivity::closeInfo()
+{
+    info_->close();
+    brls::Application::giveFocus(video_);
+}
+
+void PlayerActivity::refreshChannelInfo()
+{
+    auto alive                  = aliveToken_.watch();
+    const std::string serverUrl = lineup_->serverUrl();
+    const std::string channelId = lineup_->current().displayChannelId;
+    brls::async([this, alive, serverUrl, channelId] {
+        api::KonomiTVClient client(serverUrl);
+        api::ApiResult<api::Channel> result = client.fetchChannel(channelId);
+        if (!result)
+        {
+            brls::Logger::warning("player: failed to fetch channel {}: {}", channelId, result.error.detail);
+            return;
+        }
+
+        brls::sync([this, alive, channel = std::move(*result.value)] {
+            if (!*alive)
+                return;
+            lineup_->updateChannel(channel);
+            // 待っているあいだにチャンネルを切り替えていたら、欄はそのチャンネルのまま
+            if (info_->isOpen() && lineup_->current().displayChannelId == channel.displayChannelId)
+                info_->setChannel(channel);
+        });
+    });
 }
 
 void PlayerActivity::startLiveEvents()
@@ -164,9 +286,10 @@ void PlayerActivity::startLiveEvents()
     if (source_.eventsUrl.empty())
         return;
 
-    auto alive  = aliveToken_.watch();
-    liveEvents_ = std::make_unique<net::EventSource>(
-        source_.eventsUrl, [this, alive](const std::string& event, const std::string& data) {
+    auto alive                    = aliveToken_.watch();
+    const unsigned int generation = playbackGeneration_;
+    liveEvents_                   = std::make_unique<net::EventSource>(
+        source_.eventsUrl, [this, alive, generation](const std::string& event, const std::string& data) {
             // 受信のスレッドから呼ばれるので、画面の更新はメインスレッドに回す
             std::optional<api::LiveStreamStatus> status = api::parseLiveStreamStatus(data);
             if (!status)
@@ -175,8 +298,8 @@ void PlayerActivity::startLiveEvents()
                 return;
             }
             const bool initial = event == "initial_update";
-            brls::sync([this, alive, status = *status, initial] {
-                if (*alive)
+            brls::sync([this, alive, generation, status = *status, initial] {
+                if (*alive && generation == playbackGeneration_)
                     onLiveStatus(status, initial);
             });
         });
@@ -224,6 +347,13 @@ std::string PlayerActivity::loadingText() const
 
 void PlayerActivity::updateOverlay()
 {
+    // チャンネルを切り替えて、再生を始めるのを待っている
+    if (pendingStart_ != 0)
+    {
+        overlay_->showLoading(loadingText());
+        return;
+    }
+
     if (!liveError_.empty())
     {
         overlay_->showError(liveError_);
@@ -239,13 +369,14 @@ void PlayerActivity::updateOverlay()
                 !liveStatus_->detail.empty())
                 overlay_->showError(liveStatus_->detail);
             else if (!player_->errorMessage().empty())
-                overlay_->showError(fmt::format("{}\n({})", stateText(PlayerState::Error), player_->errorMessage()));
+                overlay_->showError(
+                    fmt::format("{}\n({})", playerStateText(PlayerState::Error), player_->errorMessage()));
             else
-                overlay_->showError(stateText(PlayerState::Error));
+                overlay_->showError(playerStateText(PlayerState::Error));
             break;
         }
         case PlayerState::Ended:
-            overlay_->showError(stateText(PlayerState::Ended));
+            overlay_->showError(playerStateText(PlayerState::Ended));
             break;
         case PlayerState::Playing:
             // 再生中でも、サーバーがエンコーダーを再起動しているあいだは状況を出す
@@ -257,7 +388,7 @@ void PlayerActivity::updateOverlay()
         case PlayerState::Idle:
         case PlayerState::Loading:
             if (!player_->isValid())
-                overlay_->showError(stateText(PlayerState::Error));
+                overlay_->showError(playerStateText(PlayerState::Error));
             else
                 overlay_->showLoading(loadingText());
             break;
@@ -271,24 +402,7 @@ void PlayerActivity::updateStats()
         recorder_->record(stats);
 
     if (showStats_)
-        statsLabel_->setText(formatStats(stats));
-}
-
-std::string PlayerActivity::formatStats(const PlayerStats& s) const
-{
-    std::string text = stateText(player_->state());
-    if (player_->state() == PlayerState::Error && !player_->errorMessage().empty())
-        text += fmt::format(" ({})", player_->errorMessage());
-
-    const std::string hwdec = (s.hwdec.empty() || s.hwdec == "no") ? "komono/player/stats_sw"_i18n : s.hwdec;
-    text += fmt::format("\n{}: {}", "komono/player/stats_decoder"_i18n, hwdec);
-    text += fmt::format("\n{}: {} {}x{} {:.2f}fps", "komono/player/stats_video"_i18n, s.videoCodec, s.width,
-                        s.height, s.fps);
-    text += fmt::format("\n{}: {} / {}", "komono/player/stats_drops"_i18n, s.frameDrops, s.decoderDrops);
-    text += fmt::format("\n{}: {:.2f} Mbps ({}: {:.2f} Mbps)", "komono/player/stats_receive"_i18n,
-                        s.receiveBps / 1e6, "komono/player/stats_bitrate"_i18n, s.videoBps / 1e6);
-    text += fmt::format("\n{}: {:.1f}s", "komono/player/stats_cache"_i18n, s.cachedSeconds);
-    return text;
+        stats_->update(player_->state(), player_->errorMessage(), stats);
 }
 
 }  // namespace komono

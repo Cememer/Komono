@@ -24,6 +24,15 @@ LoadingOverlay::LoadingOverlay()
     spinner_->setMarginBottom(24);
     addView(spinner_);
 
+    title_ = new brls::Label();
+    title_->setFontSize(28);
+    title_->setTextColor(nvgRGB(255, 255, 255));
+    title_->setHorizontalAlign(brls::HorizontalAlign::CENTER);
+    title_->setMaxWidth(960);
+    title_->setMarginBottom(12);
+    title_->setVisibility(brls::Visibility::GONE);
+    addView(title_);
+
     message_ = new brls::Label();
     message_->setFontSize(24);
     message_->setTextColor(nvgRGB(255, 255, 255));
@@ -37,6 +46,12 @@ LoadingOverlay::LoadingOverlay()
     hint_->setMarginTop(24);
     hint_->setText(brls::Hint::getKeyIcon(brls::BUTTON_B, true) + " " + "komono/player/back"_i18n);
     addView(hint_);
+}
+
+void LoadingOverlay::setTitle(const std::string& title)
+{
+    title_->setText(title);
+    title_->setVisibility(title.empty() ? brls::Visibility::GONE : brls::Visibility::VISIBLE);
 }
 
 void LoadingOverlay::showLoading(const std::string& text)
