@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "api/quality.hpp"
+#include "view/label_text.hpp"
 #include "view/program_text.hpp"
 
 using namespace brls::literals;  // "..."_i18n
@@ -116,15 +117,15 @@ void PlayerInfoPanel::setChannel(const api::Channel& channel)
     if (channel.programPresent)
     {
         const api::Program& program = *channel.programPresent;
-        time_->setText(programTime(program));
-        title_->setText(program.title);
-        description_->setText(truncateText(program.description, DESCRIPTION_MAX_CHARS));
+        setLabelText(time_, programTime(program));
+        setLabelText(title_, program.title);
+        setLabelText(description_, truncateText(program.description, DESCRIPTION_MAX_CHARS));
     }
     else
     {
-        time_->setText("");
-        title_->setText("komono/channels/no_program"_i18n);
-        description_->setText("");
+        setLabelText(time_, "");
+        setLabelText(title_, "komono/channels/no_program"_i18n);
+        setLabelText(description_, "");
     }
 
     if (channel.programFollowing)

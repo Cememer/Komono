@@ -2,6 +2,7 @@
 
 #include <fmt/format.h>
 
+#include "view/label_text.hpp"
 #include "view/program_text.hpp"
 
 using namespace brls::literals;  // "..."_i18n
@@ -89,16 +90,16 @@ void ChannelRow::update(const api::Channel& channel)
 
     if (!channel.programPresent)
     {
-        time_->setText("");
-        title_->setText("komono/channels/no_program"_i18n);
-        description_->setText("");
+        setLabelText(time_, "");
+        setLabelText(title_, "komono/channels/no_program"_i18n);
+        setLabelText(description_, "");
         return;
     }
 
     const api::Program& program = *channel.programPresent;
-    time_->setText(fmt::format("{} {}", CLOCK_ICON, programTime(program)));
-    title_->setText(program.title);
-    description_->setText(singleLine(program.description));
+    setLabelText(time_, fmt::format("{} {}", CLOCK_ICON, programTime(program)));
+    setLabelText(title_, program.title);
+    setLabelText(description_, singleLine(program.description));
 }
 
 void ChannelRow::setLogo(const std::string& image)
