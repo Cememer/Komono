@@ -53,7 +53,7 @@ void ChannelListTab::load()
             if (!result)
             {
                 brls::Logger::warning("channels: failed to fetch from {}: {}", url, result.error.detail);
-                showMessage(apiErrorText(result.error));
+                showMessage(apiErrorTextWithDetail(result.error));
                 return;
             }
             showChannels(*result.value);

@@ -19,4 +19,12 @@ std::string apiErrorText(const api::ApiError& error)
     return {};
 }
 
+std::string apiErrorTextWithDetail(const api::ApiError& error)
+{
+    const std::string text = apiErrorText(error);
+    if (error.detail.empty() || error.kind == api::ApiErrorKind::Http)
+        return text;
+    return text + "\n" + error.detail;
+}
+
 }  // namespace komono

@@ -111,7 +111,9 @@ Linuxホストで表示する場合は、`X11_UNIX_DIR=/tmp/.X11-unix` と、`WS
 
 設定は `sdmc:/switch/komono/settings.json`(PC版はビルドディレクトリ)に保存します。
 
-HTTPSの証明書は常に検証します。Switch版はLet's Encryptのルート証明書(ISRG Root X1 / X2)をビルド環境の `ca-certificates` から取り出し、romfsの `cacert.pem` として同梱します。PC版はシステムのCAを使います。
+HTTPSの証明書は常に検証します。Switch版はLet's Encryptのルート証明書(ISRG Root X1 / X2)をビルド環境の `ca-certificates` から取り出し、romfsの `cacerts/` に1ファイルずつ同梱します(Switchのlibcurlは1つのCAファイルに入った複数の証明書を取り込めないため)。PC版はシステムのCAを使います。
+
+接続に失敗したときは、理由の詳細(libcurlのエラー)を画面に出します。
 
 ### テスト再生 (M1 の技術検証)
 起動時にURLを指定すると、そのURLをすぐに全画面で再生します。KonomiTVのライブ配信は `https://<サーバー>/api/streams/live/<チャンネルID>/<画質>/mpegts` の形式です(例: `.../api/streams/live/gr011/1080p/mpegts`)。

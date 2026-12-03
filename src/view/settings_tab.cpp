@@ -112,6 +112,11 @@ void SettingsTab::checkConnection()
             {
                 brls::Logger::warning("settings: connection check to {} failed: {}", url, result.error.detail);
                 checkCell_->setDetailText(apiErrorText(result.error));
+
+                // セルには収まらないので、詳細はダイアログで出す
+                auto* dialog = new brls::Dialog(apiErrorTextWithDetail(result.error));
+                dialog->addButton("hints/ok"_i18n, [] {});
+                dialog->open();
                 return;
             }
 
