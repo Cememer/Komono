@@ -30,7 +30,7 @@ Nintendo Switch 1/2 (HomeBrew)向け、KonomiTVクライアントアプリ。
 - [nlohmann/json](https://github.com/nlohmann/json) 3.12.0 (MIT License)
   - KonomiTV API の JSON の読み込み、設定ファイルの読み書き
 - [curl](https://curl.se/) (curl License)
-  - KonomiTV API との HTTPS 通信。Switch 版は devkitPro の switch-curl で、TLS は本体の SSL サービスを使う
+  - KonomiTV API との HTTPS 通信と、ライブ配信の受信。Switch 版は devkitPro の switch-curl で、TLS は本体の SSL サービスを使う
 - [FFmpeg](https://ffmpeg.org/) 7.1 (Switch 版は GPL version 3 or later の構成でビルド)
   - nvtegra のハードウェアデコードは averne 氏によるもので、[devkitPro/pacman-packages](https://github.com/devkitPro/pacman-packages/tree/master/switch/ffmpeg) のパッチを使う
 - [mpv](https://mpv.io/) 0.39.0 (libmpv、GPL 構成)
@@ -127,13 +127,20 @@ HTTPSの証明書は常に検証します。Switch版はLet's Encryptのルー�
 
 番組が切り替わるため、一覧は1分ごとに取得し直します。
 
+### ライブ視聴
+一覧でチャンネルを選ぶと、既定の画質で全画面再生します。Bで一覧に戻ります。
+
+再生が始まるまでは、画面の中央に読み込みの状況を出します。KonomiTVのイベントAPI(`/api/streams/live/<チャンネルID>/<画質>/events`)で状態を受け取り、「チューナーを起動しています…」「エンコードを開始しています…」など、ブラウザ版と同じ文を出します。チューナーが足りないなどで配信できなかったときは、サーバーが返した理由を出します。
+
+ライブ配信(MPEG-TS)は、mpv(FFmpeg)の通信ではなくlibcurlで受信し、mpvの `stream_cb` で渡します。APIと同じく証明書を検証します。再生が始まるまでの秒数はログ(`Playback started (...s after load)`)に出します。
+
 ### テスト再生 (M1 の技術検証)
 起動時にURLを指定すると、そのURLをすぐに全画面で再生します。KonomiTVのライブ配信は `https://<サーバー>/api/streams/live/<チャンネルID>/<画質>/mpegts` の形式です(例: `.../api/streams/live/gr011/1080p/mpegts`)。
 
 - Switch: `sdmc:/switch/komono/test-url.txt` の1行目にURLを書くか、nxlinkの引数で渡す(`nxlink -s komono.nro -u <URL>`)
 - PC: `./komono -u <URL>`。ビルドディレクトリの `test-url.txt` も読みます
 
-再生中は左上に統計を出します。Yで表示を切り替え、Bでメイン画面に戻ります。メイン画面ではXでもう一度再生できます。
+再生中にYを押すと、左上に統計を出します(もう一度押すと消えます)。Bでメイン画面に戻ります。メイン画面ではXでもう一度再生できます。KonomiTVのライブ配信のURLなら、一覧から再生したときと同じく読み込みの状況も出します。
 
 | 項目 | 見るところ |
 | --- | --- |
