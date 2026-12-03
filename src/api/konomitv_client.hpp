@@ -67,6 +67,14 @@ class KonomiTVClient
     static std::string liveStreamUrl(const std::string& serverUrl, const std::string& displayChannelId,
                                      const std::string& quality);
 
+    // ライブ配信の状態を Server-Sent Events で受け取る URL (イベント API)。
+    // 「チューナーを起動しています…」などの状態や、配信できなかった理由が届く
+    static std::string liveStreamEventsUrl(const std::string& serverUrl, const std::string& displayChannelId,
+                                           const std::string& quality);
+
+    // liveStreamUrl() の形の URL から、同じ配信のイベント API の URL を作る。形が違えば空 (テスト再生用)
+    static std::string liveStreamEventsUrlFor(const std::string& liveStreamUrl);
+
   private:
     ApiResult<std::string> get(const std::string& path);
 

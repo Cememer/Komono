@@ -62,4 +62,19 @@ std::string KonomiTVClient::liveStreamUrl(const std::string& serverUrl, const st
     return serverUrl + "/api/streams/live/" + displayChannelId + "/" + quality + "/mpegts";
 }
 
+std::string KonomiTVClient::liveStreamEventsUrl(const std::string& serverUrl, const std::string& displayChannelId,
+                                                const std::string& quality)
+{
+    return serverUrl + "/api/streams/live/" + displayChannelId + "/" + quality + "/events";
+}
+
+std::string KonomiTVClient::liveStreamEventsUrlFor(const std::string& liveStreamUrl)
+{
+    const std::string suffix = "/mpegts";
+    if (liveStreamUrl.find("/api/streams/live/") == std::string::npos || liveStreamUrl.size() < suffix.size() ||
+        liveStreamUrl.compare(liveStreamUrl.size() - suffix.size(), suffix.size(), suffix) != 0)
+        return {};
+    return liveStreamUrl.substr(0, liveStreamUrl.size() - suffix.size()) + "/events";
+}
+
 }  // namespace komono::api
