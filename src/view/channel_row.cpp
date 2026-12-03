@@ -2,7 +2,7 @@
 
 #include <fmt/format.h>
 
-#include <algorithm>
+#include "view/program_text.hpp"
 
 using namespace brls::literals;  // "..."_i18n
 
@@ -18,23 +18,6 @@ constexpr float LOGO_HEIGHT = 63;
 
 // Material Icons の "schedule" (時計)。Borealis が Material Icons をフォールバックのフォントに入れている
 constexpr const char* CLOCK_ICON = "";
-
-// 番組の時刻を、サーバーが返した時差のまま "14:00" の形にする
-std::string formatClock(std::time_t time, int utcOffsetMinutes)
-{
-    const std::time_t local = time + static_cast<std::time_t>(utcOffsetMinutes) * 60;
-    std::tm tm{};
-    gmtime_r(&local, &tm);
-    return fmt::format("{:02}:{:02}", tm.tm_hour, tm.tm_min);
-}
-
-// 番組概要は 1 行で出すため、改行を空白に置き換える
-std::string singleLine(std::string text)
-{
-    std::replace(text.begin(), text.end(), '\r', ' ');
-    std::replace(text.begin(), text.end(), '\n', ' ');
-    return text;
-}
 
 brls::Label* makeLabel(float fontSize)
 {
@@ -102,7 +85,7 @@ ChannelRow::ChannelRow(const api::Channel& channel)
 
 void ChannelRow::update(const api::Channel& channel)
 {
-    name_->setText(fmt::format("Ch.{} {}", channel.channelNumber, channel.name));
+    name_->setText(channelTitle(channel));
 
     if (!channel.programPresent)
     {
@@ -113,8 +96,7 @@ void ChannelRow::update(const api::Channel& channel)
     }
 
     const api::Program& program = *channel.programPresent;
-    time_->setText(fmt::format("{} {}〜{}", CLOCK_ICON, formatClock(program.startTime, program.utcOffsetMinutes),
-                               formatClock(program.endTime, program.utcOffsetMinutes)));
+    time_->setText(fmt::format("{} {}", CLOCK_ICON, programTime(program)));
     title_->setText(program.title);
     description_->setText(singleLine(program.description));
 }
