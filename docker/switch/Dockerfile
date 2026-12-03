@@ -24,7 +24,8 @@ RUN apt-get update \
 # Switch向けportlibs
 #   switch-glfw / switch-mesa / switch-libdrm_nouveau / switch-glm : Borealis(OpenGL描画)
 #   switch-freetype / switch-harfbuzz / switch-libpng / switch-libjpeg-turbo / switch-libwebp : フォント・画像
-#   switch-curl / switch-mbedtls / switch-zlib / switch-bzip2 : KonomiTVへのHTTPS通信
+#   switch-curl / switch-zlib : KonomiTVへのHTTPS通信 (curlのTLSは本体のSSLサービスを使う)
+#   switch-mbedtls / switch-bzip2 : FFmpeg の TLS / 圧縮
 RUN dkp-pacman -Syu --noconfirm \
     && dkp-pacman -S --needed --noconfirm \
         switch-dev \

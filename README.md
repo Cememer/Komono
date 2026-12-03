@@ -29,6 +29,8 @@ Nintendo Switch 1/2 (HomeBrew)向け、KonomiTVクライアントアプリ。
   - SwitchライクのUIライブラリ
 - [nlohmann/json](https://github.com/nlohmann/json) 3.12.0 (MIT License)
   - KonomiTV API の JSON の読み込み、設定ファイルの読み書き
+- [curl](https://curl.se/) (curl License)
+  - KonomiTV API との HTTPS 通信。Switch 版は devkitPro の switch-curl で、TLS は本体の SSL サービスを使う
 - [FFmpeg](https://ffmpeg.org/) 7.1 (Switch 版は GPL version 3 or later の構成でビルド)
   - nvtegra のハードウェアデコードは averne 氏によるもので、[devkitPro/pacman-packages](https://github.com/devkitPro/pacman-packages/tree/master/switch/ffmpeg) のパッチを使う
 - [mpv](https://mpv.io/) 0.39.0 (libmpv、GPL 構成)
@@ -103,6 +105,13 @@ docker compose run --rm -w /workspace/build/desktop desktop dbus-run-session -- 
 ```
 
 Linuxホストで表示する場合は、`X11_UNIX_DIR=/tmp/.X11-unix` と、`WSLG_DIR` に空のディレクトリを指定してください。
+
+### サーバーの設定
+メイン画面の「設定」で、KonomiTVサーバーのURLを入力します。`192.168.1.10` のようにIPアドレスだけを入力すると、`https://192-168-1-10.local.konomi.tv:7000` に直して保存します。保存すると、チャンネル一覧を取得して繋がるかを確かめます。
+
+設定は `sdmc:/switch/komono/settings.json`(PC版はビルドディレクトリ)に保存します。
+
+HTTPSの証明書は常に検証します。Switch版はLet's Encryptのルート証明書(ISRG Root X1 / X2)をビルド環境の `ca-certificates` から取り出し、romfsの `cacert.pem` として同梱します。PC版はシステムのCAを使います。
 
 ### テスト再生 (M1 の技術検証)
 起動時にURLを指定すると、そのURLをすぐに全画面で再生します。KonomiTVのライブ配信は `https://<サーバー>/api/streams/live/<チャンネルID>/<画質>/mpegts` の形式です(例: `.../api/streams/live/gr011/1080p/mpegts`)。
