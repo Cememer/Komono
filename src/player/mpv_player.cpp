@@ -6,6 +6,7 @@
 #include <borealis.hpp>
 
 #include "platform/platform.hpp"
+#include "player/curl_stream_protocol.hpp"
 
 namespace komono
 {
@@ -78,9 +79,6 @@ bool MpvPlayer::initialize()
         {"cache", "yes"},
         {"demuxer-max-bytes", "32MiB"},
         {"demuxer-max-back-bytes", "8MiB"},
-        {"network-timeout", "15"},
-        // TODO(M2): CA バンドルを同梱して証明書を検証する (tls-ca-file / tls-verify=yes)
-        {"tls-verify", "no"},
     };
     for (const auto& [key, value] : commonOptions)
         mpv_set_option_string(mpv_, key, value);
@@ -90,6 +88,10 @@ bool MpvPlayer::initialize()
     mpv_request_log_messages(mpv_, brls::Logger::getLogLevel() >= brls::LogLevel::LOG_DEBUG ? "v" : "info");
 
     if (mpv_initialize(mpv_) < 0)
+        return false;
+
+    // http / https は libcurl で受信する (FFmpeg の通信は使わない)
+    if (!registerCurlStreamProtocol(mpv_, &streamErrors_))
         return false;
 
     mpv_opengl_init_params glParams{};
@@ -126,9 +128,12 @@ void MpvPlayer::load(const std::string& url)
 
     brls::Logger::info("Load: {}", url);
     errorMessage_.clear();
-    state_ = PlayerState::Loading;
+    streamErrors_.take();
+    loadStart_ = std::chrono::steady_clock::now();
+    setState(PlayerState::Loading);
 
-    const char* cmd[] = {"loadfile", url.c_str(), "replace", nullptr};
+    const std::string target = toCurlStreamUrl(url);
+    const char* cmd[]        = {"loadfile", target.c_str(), "replace", nullptr};
     mpv_command_async(mpv_, 0, cmd);
 }
 
@@ -164,11 +169,17 @@ void MpvPlayer::handleEvent(const mpv_event& event)
             break;
 
         case MPV_EVENT_START_FILE:
-            state_ = PlayerState::Loading;
+            setState(PlayerState::Loading);
+            break;
+
+        case MPV_EVENT_FILE_LOADED:
+            brls::Logger::info("File loaded ({:.2f}s after load)", secondsSinceLoad());
             break;
 
         case MPV_EVENT_PLAYBACK_RESTART:
-            state_ = PlayerState::Playing;
+            if (state_ != PlayerState::Playing)
+                brls::Logger::info("Playback started ({:.2f}s after load)", secondsSinceLoad());
+            setState(PlayerState::Playing);
             break;
 
         case MPV_EVENT_END_FILE:
@@ -176,17 +187,24 @@ void MpvPlayer::handleEvent(const mpv_event& event)
             auto* end = static_cast<mpv_event_end_file*>(event.data);
             if (end->reason == MPV_END_FILE_REASON_ERROR)
             {
-                state_        = PlayerState::Error;
-                errorMessage_ = mpv_error_string(end->error);
+                // 受信に失敗していれば、mpv のエラー (形式が分からない、など) よりそちらの理由を出す
+                errorMessage_ = streamErrors_.take();
+                if (errorMessage_.empty())
+                    errorMessage_ = mpv_error_string(end->error);
                 brls::Logger::error("Playback failed: {}", errorMessage_);
+                setState(PlayerState::Error);
             }
             else if (end->reason == MPV_END_FILE_REASON_EOF)
             {
-                state_ = PlayerState::Ended;
+                // 再生中に通信が切れたときも、mpv はファイルの終わりとして扱うことがある
+                errorMessage_ = streamErrors_.take();
+                if (!errorMessage_.empty())
+                    brls::Logger::error("Playback stopped: {}", errorMessage_);
+                setState(errorMessage_.empty() ? PlayerState::Ended : PlayerState::Error);
             }
             else
             {
-                state_ = PlayerState::Idle;
+                setState(PlayerState::Idle);
             }
             break;
         }
@@ -215,6 +233,20 @@ bool MpvPlayer::render(unsigned int fbo, int width, int height, bool force)
     };
     mpv_render_context_render(render_, params);
     return true;
+}
+
+void MpvPlayer::setState(PlayerState state)
+{
+    if (state_ == state)
+        return;
+    state_ = state;
+    if (stateListener_)
+        stateListener_(state);
+}
+
+double MpvPlayer::secondsSinceLoad() const
+{
+    return std::chrono::duration<double>(std::chrono::steady_clock::now() - loadStart_).count();
 }
 
 PlayerStats MpvPlayer::stats() const

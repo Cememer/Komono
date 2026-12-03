@@ -1,8 +1,11 @@
 #pragma once
 
 #include <atomic>
+#include <chrono>
+#include <functional>
 #include <string>
 
+#include "player/curl_stream_protocol.hpp"
 #include "player/player_stats.hpp"
 
 struct mpv_handle;
@@ -47,6 +50,9 @@ class MpvPlayer
     bool render(unsigned int fbo, int width, int height, bool force);
 
     PlayerState state() const { return state_; }
+
+    // 状態が変わったときに呼ぶ処理。processEvents() の中 (メインスレッド) から呼ばれる
+    void setStateListener(std::function<void(PlayerState)> listener) { stateListener_ = std::move(listener); }
     const std::string& errorMessage() const { return errorMessage_; }
 
     // 技術検証用の統計情報を mpv から読む
@@ -55,6 +61,11 @@ class MpvPlayer
   private:
     bool initialize();
     void handleEvent(const mpv_event& event);
+
+    void setState(PlayerState state);
+
+    // load() からの経過秒数 (ログ用)
+    double secondsSinceLoad() const;
 
     std::string getString(const char* name) const;
     long long getInt(const char* name) const;
@@ -68,6 +79,10 @@ class MpvPlayer
 
     PlayerState state_ = PlayerState::Idle;
     std::string errorMessage_;
+    // libcurl での受信に失敗した理由。mpv より長く残す (mpv はデストラクターで先に破棄する)
+    StreamErrorSink streamErrors_;
+    std::chrono::steady_clock::time_point loadStart_;
+    std::function<void(PlayerState)> stateListener_;
 };
 
 }  // namespace komono
