@@ -60,6 +60,9 @@ class KonomiTVClient
     // GET /api/channels
     ApiResult<ChannelList> fetchChannels();
 
+    // GET /api/channels/{display_channel_id}。放送中と次の番組も入る
+    ApiResult<Channel> fetchChannel(const std::string& displayChannelId);
+
     // GET /api/channels/{display_channel_id}/logo。画像 (ふつうは PNG) のバイト列を返す
     ApiResult<std::string> fetchLogo(const std::string& displayChannelId);
 

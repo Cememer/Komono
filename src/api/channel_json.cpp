@@ -96,4 +96,31 @@ std::optional<ChannelList> parseChannelList(const std::string& text, std::string
     }
 }
 
+std::optional<Channel> parseChannel(const std::string& text, std::string& error)
+{
+    try
+    {
+        const json root = json::parse(text);
+        if (!root.is_object())
+        {
+            error = "channel is not an object";
+            return std::nullopt;
+        }
+
+        const std::string typeName           = valueOr<std::string>(root, "type", "");
+        const std::optional<ChannelType> type = channelTypeFromName(typeName);
+        if (!type)
+        {
+            error = "unknown channel type: " + typeName;
+            return std::nullopt;
+        }
+        return parseChannel(root, *type);
+    }
+    catch (const json::exception& e)
+    {
+        error = e.what();
+        return std::nullopt;
+    }
+}
+
 }  // namespace komono::api

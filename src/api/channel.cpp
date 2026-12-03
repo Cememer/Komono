@@ -23,6 +23,14 @@ const char* channelTypeName(ChannelType type)
     return "";
 }
 
+std::optional<ChannelType> channelTypeFromName(const std::string& name)
+{
+    for (ChannelType type : allChannelTypes())
+        if (name == channelTypeName(type))
+            return type;
+    return std::nullopt;
+}
+
 const std::vector<ChannelType>& allChannelTypes()
 {
     static const std::vector<ChannelType> types = {

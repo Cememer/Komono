@@ -51,6 +51,23 @@ ApiResult<ChannelList> KonomiTVClient::fetchChannels()
     return result;
 }
 
+ApiResult<Channel> KonomiTVClient::fetchChannel(const std::string& displayChannelId)
+{
+    ApiResult<Channel> result;
+    ApiResult<std::string> body = get("/api/channels/" + displayChannelId);
+    if (!body)
+    {
+        result.error = body.error;
+        return result;
+    }
+
+    std::string parseError;
+    result.value = parseChannel(*body.value, parseError);
+    if (!result.value)
+        result.error = {ApiErrorKind::Parse, 0, parseError};
+    return result;
+}
+
 ApiResult<std::string> KonomiTVClient::fetchLogo(const std::string& displayChannelId)
 {
     return get("/api/channels/" + displayChannelId + "/logo");

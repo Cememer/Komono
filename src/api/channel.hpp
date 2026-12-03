@@ -32,6 +32,8 @@ enum class ChannelType
 
 // API で使う名前 ("GR" など)
 const char* channelTypeName(ChannelType type);
+// channelTypeName() の逆。知らない名前なら std::nullopt
+std::optional<ChannelType> channelTypeFromName(const std::string& name);
 const std::vector<ChannelType>& allChannelTypes();
 
 // チャンネル (KonomiTV の LiveChannel のうち、Komono で使う項目)
