@@ -19,10 +19,10 @@ std::string dataDir()
     return "sdmc:/switch/komono";
 }
 
-std::string caBundlePath()
+std::string caCertsDir()
 {
-    // ビルド時に Let's Encrypt のルート証明書を romfs にまとめている (cmake/KomonoCaCerts.cmake)
-    return "romfs:/cacert.pem";
+    // ビルド時に Let's Encrypt のルート証明書を romfs に置いている (cmake/KomonoCaCerts.cmake)
+    return "romfs:/cacerts";
 }
 
 std::vector<std::pair<std::string, std::string>> mpvOptions()
@@ -50,7 +50,7 @@ std::string dataDir()
     return ".";
 }
 
-std::string caBundlePath()
+std::string caCertsDir()
 {
     return {};
 }

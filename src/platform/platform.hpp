@@ -18,8 +18,9 @@ std::string dataDir();
 // dataDir() が無ければ作る
 void ensureDataDir();
 
-// HTTPS の証明書の検証に使う CA 証明書 (PEM) のパス。空ならシステムの CA を使う
-std::string caBundlePath();
+// HTTPS の証明書の検証に足す CA 証明書 (PEM を 1 つずつ置いたディレクトリ) のパス。
+// 空ならシステムの CA だけを使う
+std::string caCertsDir();
 
 // mpv に渡す機種ごとのオプション(HW デコードの方式・対象コーデックなど)
 std::vector<std::pair<std::string, std::string>> mpvOptions();
