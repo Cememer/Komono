@@ -2,7 +2,7 @@
 
 #include <curl/curl.h>
 
-#include "platform/platform.hpp"
+#include "net/curl_options.hpp"
 
 namespace komono::net
 {
@@ -56,27 +56,13 @@ HttpResponse HttpClient::get(const std::string& url)
     curl_easy_reset(curl_);
 
     char errorBuffer[CURL_ERROR_SIZE] = {};
-    const std::string userAgent       = std::string("Komono/") + KOMONO_VERSION;
-
-    curl_easy_setopt(curl_, CURLOPT_URL, url.c_str());
-    curl_easy_setopt(curl_, CURLOPT_USERAGENT, userAgent.c_str());
-    curl_easy_setopt(curl_, CURLOPT_FOLLOWLOCATION, 1L);
-    curl_easy_setopt(curl_, CURLOPT_NOSIGNAL, 1L);
+    detail::applyCommonOptions(curl_, url, errorBuffer);
     curl_easy_setopt(curl_, CURLOPT_CONNECTTIMEOUT, CONNECT_TIMEOUT_SEC);
     curl_easy_setopt(curl_, CURLOPT_TIMEOUT, TIMEOUT_SEC);
     // 対応している圧縮方式 (gzip など) をすべて受け付ける。チャンネル一覧の JSON が小さくなる
     curl_easy_setopt(curl_, CURLOPT_ACCEPT_ENCODING, "");
-    curl_easy_setopt(curl_, CURLOPT_ERRORBUFFER, errorBuffer);
     curl_easy_setopt(curl_, CURLOPT_WRITEFUNCTION, appendBody);
     curl_easy_setopt(curl_, CURLOPT_WRITEDATA, &response.body);
-
-    // 証明書は常に検証する。同梱の CA があればディレクトリで渡し、無ければ libcurl の既定に任せる。
-    // Switch の libcurl は CA ファイル (CAINFO) を 1 回で取り込むため、複数の証明書を渡すにはディレクトリを使う
-    curl_easy_setopt(curl_, CURLOPT_SSL_VERIFYPEER, 1L);
-    curl_easy_setopt(curl_, CURLOPT_SSL_VERIFYHOST, 2L);
-    const std::string caDir = platform::caCertsDir();
-    if (!caDir.empty())
-        curl_easy_setopt(curl_, CURLOPT_CAPATH, caDir.c_str());
 
     const CURLcode code = curl_easy_perform(curl_);
     if (code != CURLE_OK)
