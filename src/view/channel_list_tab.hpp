@@ -16,16 +16,21 @@ class ChannelRow;
 class TabBar;
 
 // 「テレビを見る」タブ。チャンネル一覧を取得し、上に放送種別のタブ、その下に選んだ種別のチャンネルを並べる。
-// 種別は L / R で切り替え、A で選んだチャンネルを既定の画質で再生する。
+// 種別は L / R で切り替え (一覧の行とサイドバーのどちらにフォーカスがあっても効く)、
+// A で選んだチャンネルを既定の画質で再生する。
 // 番組が切り替わるため、一覧は 1 分ごとに取得し直す
 class ChannelListTab : public brls::Box
 {
   public:
     ChannelListTab();
+    ~ChannelListTab() override;
 
     static brls::View* create();
 
+    void willAppear(bool resetState = false) override;
+
   private:
+    void registerTypeSwitchActions();
     void showMessage(const std::string& text);
     void fetchChannels();
     void showChannels(std::vector<api::ChannelGroup> groups);
@@ -46,6 +51,8 @@ class ChannelListTab : public brls::Box
     api::ChannelType selectedType_ = api::ChannelType::GR;
     std::vector<brls::Box*> pages_;                      // 種別ごとの行の入れ物。groups_ と同じ順
     std::unordered_map<std::string, ChannelRow*> rows_;  // display_channel_id -> 行
+    brls::View* actionOwner_ = nullptr;  // L / R の操作を付けた親
+    std::vector<brls::ActionIdentifier> actionIds_;
     brls::RepeatingTimer refreshTimer_;
     bool fetching_ = false;
     AliveToken aliveToken_;

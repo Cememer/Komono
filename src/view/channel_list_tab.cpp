@@ -35,22 +35,6 @@ ChannelListTab::ChannelListTab()
 
     types_->setOnSelect([this](size_t index) { showType(index); });
 
-    // 一覧の行にフォーカスがあるときに L / R で種別を切り替える。案内は下部に出さない
-    registerAction(
-        "", brls::BUTTON_LB,
-        [this](brls::View*) {
-            types_->selectPrevious();
-            return true;
-        },
-        true, false, brls::SOUND_FOCUS_SIDEBAR);
-    registerAction(
-        "", brls::BUTTON_RB,
-        [this](brls::View*) {
-            types_->selectNext();
-            return true;
-        },
-        true, false, brls::SOUND_FOCUS_SIDEBAR);
-
     serverUrl_ = SettingsStore::shared().get().serverUrl;
     if (serverUrl_.empty())
     {
@@ -66,9 +50,50 @@ ChannelListTab::ChannelListTab()
     refreshTimer_.start(REFRESH_INTERVAL_MS);
 }
 
+ChannelListTab::~ChannelListTab()
+{
+    // タブを切り替えて自分だけが消えるときは、親に付けた L / R の操作を外す。
+    // 親ごと消えるときは、Box が先に子の親を外すため getParent() は nullptr になる
+    if (actionOwner_ && getParent() == actionOwner_)
+        for (brls::ActionIdentifier id : actionIds_)
+            actionOwner_->unregisterAction(id);
+}
+
 brls::View* ChannelListTab::create()
 {
     return new ChannelListTab();
+}
+
+void ChannelListTab::willAppear(bool resetState)
+{
+    brls::Box::willAppear(resetState);
+    registerTypeSwitchActions();
+}
+
+void ChannelListTab::registerTypeSwitchActions()
+{
+    // Borealis はフォーカスのある View から親へたどって操作を探す。サイドバーは一覧の親ではないため、
+    // サイドバーと一覧の共通の親 (TabFrame) に付け、どちらにフォーカスがあっても L / R で種別を切り替える
+    brls::View* owner = getParent();
+    if (!owner || actionOwner_)
+        return;
+
+    actionOwner_ = owner;
+    // 案内は下部に出さない
+    actionIds_.push_back(owner->registerAction(
+        "", brls::BUTTON_LB,
+        [this](brls::View*) {
+            types_->selectPrevious();
+            return true;
+        },
+        true, false, brls::SOUND_FOCUS_SIDEBAR));
+    actionIds_.push_back(owner->registerAction(
+        "", brls::BUTTON_RB,
+        [this](brls::View*) {
+            types_->selectNext();
+            return true;
+        },
+        true, false, brls::SOUND_FOCUS_SIDEBAR));
 }
 
 void ChannelListTab::showMessage(const std::string& text)
