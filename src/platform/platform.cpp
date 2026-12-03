@@ -19,6 +19,12 @@ std::string dataDir()
     return "sdmc:/switch/komono";
 }
 
+std::string caBundlePath()
+{
+    // ビルド時に Let's Encrypt のルート証明書を romfs にまとめている (cmake/KomonoCaCerts.cmake)
+    return "romfs:/cacert.pem";
+}
+
 std::vector<std::pair<std::string, std::string>> mpvOptions()
 {
     return {
@@ -42,6 +48,11 @@ std::string dataDir()
 {
     // PC 版は開発用なので、作業ディレクトリ(ビルドディレクトリ)に置く
     return ".";
+}
+
+std::string caBundlePath()
+{
+    return {};
 }
 
 std::vector<std::pair<std::string, std::string>> mpvOptions()

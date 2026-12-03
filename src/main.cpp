@@ -3,6 +3,7 @@
 #include <cstdlib>
 
 #include "config/launch_options.hpp"
+#include "net/http_client.hpp"
 #include "view/main_activity.hpp"
 #include "view/player_activity.hpp"
 
@@ -15,6 +16,8 @@ int main(int argc, char* argv[])
         brls::Logger::setLogLevel(brls::LogLevel::LOG_DEBUG);
     if (options.debugView)
         brls::Application::enableDebuggingView(true);
+
+    komono::net::globalInit();
 
     brls::Platform::APP_LOCALE_DEFAULT = brls::LOCALE_AUTO;
 
@@ -39,5 +42,6 @@ int main(int argc, char* argv[])
     while (brls::Application::mainLoop())
         ;
 
+    komono::net::globalCleanup();
     return EXIT_SUCCESS;
 }

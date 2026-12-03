@@ -4,7 +4,7 @@
 #include <utility>
 #include <vector>
 
-// 機種ごとの差分(保存先、HW デコードの設定、OpenGL の関数取得)をまとめる。
+// 機種ごとの差分(保存先、CA 証明書、HW デコードの設定、OpenGL の関数取得)をまとめる。
 // 他の層はここを通して機種の違いを扱い、__SWITCH__ などを直接見ない。
 namespace komono::platform
 {
@@ -17,6 +17,9 @@ std::string dataDir();
 
 // dataDir() が無ければ作る
 void ensureDataDir();
+
+// HTTPS の証明書の検証に使う CA 証明書 (PEM) のパス。空ならシステムの CA を使う
+std::string caBundlePath();
 
 // mpv に渡す機種ごとのオプション(HW デコードの方式・対象コーデックなど)
 std::vector<std::pair<std::string, std::string>> mpvOptions();
