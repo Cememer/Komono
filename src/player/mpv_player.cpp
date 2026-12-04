@@ -88,6 +88,10 @@ bool MpvPlayer::initialize()
         {"cache", "yes"},
         {"demuxer-max-bytes", "32MiB"},
         {"demuxer-max-back-bytes", "8MiB"},
+        // original 画質 (放送そのままの 1080i の MPEG-2) は、インターレースの印が付いたフレームだけ
+        // bwdif (mode=send_field) で 1 フィールドを 1 フレームにして、59.94fps で出す。
+        // KonomiTV が変換した H.264 / HEVC はプログレッシブなので、何もしない
+        {"deinterlace", "auto"},
     };
     for (const auto& [key, value] : commonOptions)
         setOption(mpv_, key, value);
