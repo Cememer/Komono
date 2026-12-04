@@ -44,6 +44,15 @@ void logMessage(const mpv_event_log_message& msg)
     }
 }
 
+// mpv のオプションを設定する。古い mpv に無い値 (deinterlace=auto は 0.38 から) などで
+// 失敗しても再生はできるので、ログに残すだけにする
+void setOption(mpv_handle* mpv, const char* key, const char* value)
+{
+    const int err = mpv_set_option_string(mpv, key, value);
+    if (err < 0)
+        brls::Logger::warning("mpv option {}={} was not applied: {}", key, value, mpv_error_string(err));
+}
+
 }  // namespace
 
 MpvPlayer::MpvPlayer()
@@ -81,9 +90,9 @@ bool MpvPlayer::initialize()
         {"demuxer-max-back-bytes", "8MiB"},
     };
     for (const auto& [key, value] : commonOptions)
-        mpv_set_option_string(mpv_, key, value);
+        setOption(mpv_, key, value);
     for (const auto& [key, value] : platform::mpvOptions())
-        mpv_set_option_string(mpv_, key.c_str(), value.c_str());
+        setOption(mpv_, key.c_str(), value.c_str());
 
     mpv_request_log_messages(mpv_, brls::Logger::getLogLevel() >= brls::LogLevel::LOG_DEBUG ? "v" : "info");
 
