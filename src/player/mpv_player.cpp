@@ -272,6 +272,7 @@ PlayerStats MpvPlayer::stats() const
     s.width         = getInt("video-params/w");
     s.height        = getInt("video-params/h");
     s.fps           = getDouble("estimated-vf-fps");
+    s.deinterlace   = getFlag("deinterlace-active");
     s.frameDrops    = getInt("frame-drop-count");
     s.decoderDrops  = getInt("decoder-frame-drop-count");
     s.receiveBps    = getDouble("cache-speed") * 8.0;
@@ -302,6 +303,13 @@ double MpvPlayer::getDouble(const char* name) const
     double value = 0;
     mpv_get_property(mpv_, name, MPV_FORMAT_DOUBLE, &value);
     return value;
+}
+
+bool MpvPlayer::getFlag(const char* name) const
+{
+    int value = 0;
+    mpv_get_property(mpv_, name, MPV_FORMAT_FLAG, &value);
+    return value != 0;
 }
 
 }  // namespace komono

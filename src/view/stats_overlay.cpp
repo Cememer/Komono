@@ -51,6 +51,8 @@ void StatsOverlay::update(PlayerState state, const std::string& errorMessage, co
     text += fmt::format("\n{}: {}", "komono/player/stats_decoder"_i18n, hwdec);
     text += fmt::format("\n{}: {} {}x{} {:.2f}fps", "komono/player/stats_video"_i18n, s.videoCodec, s.width,
                         s.height, s.fps);
+    if (s.deinterlace)
+        text += fmt::format(" ({})", "komono/player/stats_deinterlace"_i18n);
     text += fmt::format("\n{}: {} / {}", "komono/player/stats_drops"_i18n, s.frameDrops, s.decoderDrops);
     text += fmt::format("\n{}: {:.2f} Mbps ({}: {:.2f} Mbps)", "komono/player/stats_receive"_i18n,
                         s.receiveBps / 1e6, "komono/player/stats_bitrate"_i18n, s.videoBps / 1e6);

@@ -29,6 +29,7 @@
     "stats_decoder": "Decoder",
     "stats_sw": "Software",
     "stats_video": "Video",
+    "stats_deinterlace": "deinterlaced",
     "stats_drops": "Dropped frames (display / decoder)",
     "stats_receive": "Receive rate",
     "stats_bitrate": "video",

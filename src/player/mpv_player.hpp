@@ -70,6 +70,7 @@ class MpvPlayer
     std::string getString(const char* name) const;
     long long getInt(const char* name) const;
     double getDouble(const char* name) const;
+    bool getFlag(const char* name) const;
 
     static void onRenderUpdate(void* ctx);
 

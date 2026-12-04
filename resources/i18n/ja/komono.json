@@ -29,6 +29,7 @@
     "stats_decoder": "デコード",
     "stats_sw": "ソフトウェア",
     "stats_video": "映像",
+    "stats_deinterlace": "インターレース解除",
     "stats_drops": "フレーム落ち (表示 / デコード)",
     "stats_receive": "受信速度",
     "stats_bitrate": "映像",
