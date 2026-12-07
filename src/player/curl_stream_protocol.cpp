@@ -6,6 +6,7 @@
 #include <borealis.hpp>
 
 #include <memory>
+#include <utility>
 
 #include "net/http_stream.hpp"
 
