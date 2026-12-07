@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 namespace komono
 {
@@ -19,6 +20,25 @@ struct PlayerStats
     double receiveBps    = 0;   // 受信速度 [bit/s] (cache-speed)
     double cachedSeconds = 0;   // 先読みできている秒数 (demuxer-cache-duration)
     double videoBps      = 0;   // 映像のビットレート [bit/s] (video-bitrate)
+
+    // 再生が重いときに、CPU と描画のどちらが足りないかを見分けるための値
+    double drawnFps        = 0; // mpv が実際に描いた映像のフレームレート
+    double uiFps           = 0; // UI のフレームレート (60Hz の画面なら 60 前後)
+    long long lateFrames   = 0; // UI の描画が vsync に間に合わなかった回数 (直近 1 秒)
+    std::vector<double> cpuUsage; // コアごとの CPU の使用率 (0〜1)。測れなかったコアは負の値。PC 版は空
 };
+
+// CPU の使用率を、コアの順に "95/90/88" (%) の形にする。測れなかったコアは "-"
+inline std::string cpuUsageText(const std::vector<double>& usage)
+{
+    std::string text;
+    for (size_t i = 0; i < usage.size(); ++i)
+    {
+        if (i > 0)
+            text += '/';
+        text += usage[i] < 0 ? std::string("-") : std::to_string(static_cast<int>(usage[i] * 100.0 + 0.5));
+    }
+    return text;
+}
 
 }  // namespace komono

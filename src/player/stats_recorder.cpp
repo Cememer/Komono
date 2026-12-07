@@ -27,7 +27,7 @@ void StatsRecorder::begin(const std::string& url)
     std::fprintf(file_, "# %s\n", url.c_str());
     std::fprintf(file_,
                  "elapsed_s,hwdec,codec,width,height,fps,deinterlace,frame_drops,decoder_drops,"
-                 "receive_kbps,cached_s,video_kbps\n");
+                 "receive_kbps,cached_s,video_kbps,drawn_fps,ui_fps,late_frames,cpu_pct\n");
     std::fflush(file_);
 }
 
@@ -37,9 +37,10 @@ void StatsRecorder::record(const PlayerStats& s)
         return;
 
     double elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - start_).count();
-    std::fprintf(file_, "%.1f,%s,\"%s\",%lld,%lld,%.2f,%d,%lld,%lld,%.0f,%.2f,%.0f\n",
+    std::fprintf(file_, "%.1f,%s,\"%s\",%lld,%lld,%.2f,%d,%lld,%lld,%.0f,%.2f,%.0f,%.2f,%.2f,%lld,%s\n",
                  elapsed, s.hwdec.c_str(), s.videoCodec.c_str(), s.width, s.height, s.fps,
-                 s.deinterlace ? 1 : 0, s.frameDrops, s.decoderDrops, s.receiveBps / 1000.0, s.cachedSeconds, s.videoBps / 1000.0);
+                 s.deinterlace ? 1 : 0, s.frameDrops, s.decoderDrops, s.receiveBps / 1000.0, s.cachedSeconds,
+                 s.videoBps / 1000.0, s.drawnFps, s.uiFps, s.lateFrames, cpuUsageText(s.cpuUsage).c_str());
     // 電源を切られても残るよう、1 行ごとに書き出す
     std::fflush(file_);
 }

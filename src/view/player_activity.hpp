@@ -19,6 +19,11 @@ namespace net
 class EventSource;
 }
 
+namespace platform
+{
+class CpuMonitor;
+}
+
 class LoadingOverlay;
 class MpvPlayer;
 class PlayerInfoPanel;
@@ -68,6 +73,7 @@ class PlayerActivity : public brls::Activity
     PlaybackSource source_;
     std::unique_ptr<MpvPlayer> player_;
     std::unique_ptr<StatsRecorder> recorder_;
+    std::unique_ptr<platform::CpuMonitor> cpuMonitor_;
     std::unique_ptr<net::EventSource> liveEvents_;
 
     // 再生を始め直すたびに増やす。前の配信の状態が後から届いても無視するために使う

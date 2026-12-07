@@ -6,6 +6,7 @@
 #include <string>
 
 #include "player/curl_stream_protocol.hpp"
+#include "player/frame_counter.hpp"
 #include "player/player_stats.hpp"
 
 struct mpv_handle;
@@ -58,6 +59,9 @@ class MpvPlayer
     // 技術検証用の統計情報を mpv から読む
     PlayerStats stats() const;
 
+    // 前回呼んでからの、UI と実際に描いた映像のフレームレート
+    FrameCounter::Rates takeFrameRates() { return frames_.take(); }
+
   private:
     bool initialize();
     void handleEvent(const mpv_event& event);
@@ -77,6 +81,7 @@ class MpvPlayer
     mpv_handle* mpv_            = nullptr;
     mpv_render_context* render_ = nullptr;
     std::atomic<bool> updatePending_{true};
+    FrameCounter frames_;
 
     PlayerState state_ = PlayerState::Idle;
     std::string errorMessage_;

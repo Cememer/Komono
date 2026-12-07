@@ -57,6 +57,11 @@ void StatsOverlay::update(PlayerState state, const std::string& errorMessage, co
     text += fmt::format("\n{}: {:.2f} Mbps ({}: {:.2f} Mbps)", "komono/player/stats_receive"_i18n,
                         s.receiveBps / 1e6, "komono/player/stats_bitrate"_i18n, s.videoBps / 1e6);
     text += fmt::format("\n{}: {:.1f}s", "komono/player/stats_cache"_i18n, s.cachedSeconds);
+    text += fmt::format("\n{}: {} {:.1f}fps / UI {:.1f}fps ({}: {})", "komono/player/stats_render"_i18n,
+                        "komono/player/stats_video"_i18n, s.drawnFps, s.uiFps, "komono/player/stats_late"_i18n,
+                        s.lateFrames);
+    if (!s.cpuUsage.empty())
+        text += fmt::format("\nCPU: {} %", cpuUsageText(s.cpuUsage));
     label_->setText(text);
 }
 

@@ -235,6 +235,7 @@ bool MpvPlayer::render(unsigned int fbo, int width, int height, bool force)
     bool hasFrame = false;
     if (updatePending_.exchange(false))
         hasFrame = (mpv_render_context_update(render_) & MPV_RENDER_UPDATE_FRAME) != 0;
+    frames_.onRender(hasFrame);
     if (!hasFrame && !force)
         return false;
 
