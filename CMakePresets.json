@@ -18,6 +18,7 @@
       "inherits": "base",
       "cacheVariables": {
         "PLATFORM_DESKTOP": "ON",
+        "USE_GLFW": "ON",
         "CMAKE_BUILD_TYPE": "Debug"
       }
     },

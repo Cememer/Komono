@@ -25,8 +25,8 @@ Nintendo Switch 1/2 (HomeBrew)向け、KonomiTVクライアントアプリ。
   - Switch 1 では nvtegra (NVDEC) でハードウェアデコードする
 
 ## Credits (使用ライブラリ)
-- [xfangfang/borealis](https://github.com/xfangfang/borealis) (Apache License 2.0)
-  - SwitchライクのUIライブラリ
+- [XITRIX/borealis](https://github.com/XITRIX/borealis) (Apache License 2.0)
+  - SwitchライクのUIライブラリ。[xfangfang/borealis](https://github.com/xfangfang/borealis) をもとに Switch 2 に対応したもの。Komono で当てるパッチは `patches/borealis/` にある
 - [nlohmann/json](https://github.com/nlohmann/json) 3.12.0 (MIT License)
   - KonomiTV API の JSON の読み込み、設定ファイルの読み書き
 - [curl](https://curl.se/) (curl License)
@@ -81,12 +81,14 @@ Switch 1/2 向けの FFmpeg と libmpv は、`switch` イメージの作成時�
 パッチはリポジトリに置かず、devkitPro/pacman-packages の固定コミットから取得し、SHA-256 で検証します。
 
 ### ビルド
-UIライブラリの [Borealis](https://github.com/xfangfang/borealis) は `library/borealis`、JSONライブラリの [nlohmann/json](https://github.com/nlohmann/json) は `library/json` にサブモジュールとして置いています。クローン後に取得してください。PC版はBorealis内のGLFWも使います。
+UIライブラリの [Borealis](https://github.com/XITRIX/borealis) は `library/borealis`、JSONライブラリの [nlohmann/json](https://github.com/nlohmann/json) は `library/json` にサブモジュールとして置いています。クローン後に取得してください。Borealis内のGLFW (PC・Switch 1) とSDL3 (Switch 2) も使います。
 
 ```sh
-git submodule update --init library/borealis library/json
-git -C library/borealis submodule update --init library/lib/extern/glfw
+git submodule update --init library/json
+git submodule update --init --recursive library/borealis
 ```
+
+Borealisへの手直しは `patches/borealis/*.patch` に置き、configure のときに自動で当てます (`cmake/KomonoPatches.cmake`)。そのためサブモジュールの作業ツリーは常に変更ありになりますが、`.gitmodules` の `ignore = dirty` で `git status` には出しません。パッチを足すときや作り直すときは、サブモジュールで変更してから `git -C library/borealis diff -- <ファイル> > patches/borealis/<番号>-<名前>.patch` で書き出します。当てられないと言われたら、`git -C library/borealis checkout -- .` でサブモジュールを戻してから configure し直してください。
 
 CMakeのプリセットでビルドします。成果物は `build/<プリセット名>/` に出力されます。
 

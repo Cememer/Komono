@@ -1,0 +1,26 @@
+diff --git a/library/include/borealis/platforms/glfw/glfw_input.hpp b/library/include/borealis/platforms/glfw/glfw_input.hpp
+index 7c70270c..c755c6ea 100644
+--- a/library/include/borealis/platforms/glfw/glfw_input.hpp
++++ b/library/include/borealis/platforms/glfw/glfw_input.hpp
+@@ -44,6 +44,8 @@ class GLFWInputManager : public InputManager
+ 
+     void sendRumble(unsigned short controller, unsigned short lowFreqMotor, unsigned short highFreqMotor) override;
+ 
++    void sendRumble(unsigned short controller, unsigned short lowFreqMotor, unsigned short highFreqMotor, unsigned short leftTriggerFreqMotor, unsigned short rightTriggerFreqMotor) override;
++
+     void runloopStart() override;
+     
+     void setPointerLock(bool lock) override;
+diff --git a/library/lib/platforms/glfw/glfw_input.cpp b/library/lib/platforms/glfw/glfw_input.cpp
+index 9b31fcfa..d149c36a 100644
+--- a/library/lib/platforms/glfw/glfw_input.cpp
++++ b/library/lib/platforms/glfw/glfw_input.cpp
+@@ -369,4 +369,8 @@ void GLFWInputManager::sendRumble(unsigned short controller, unsigned short lowF
+ {
+ }
+ 
++void GLFWInputManager::sendRumble(unsigned short controller, unsigned short lowFreqMotor, unsigned short highFreqMotor, unsigned short leftTriggerFreqMotor, unsigned short rightTriggerFreqMotor)
++{
++}
++
+ };
