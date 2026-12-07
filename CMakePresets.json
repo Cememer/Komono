@@ -30,10 +30,20 @@
         "PLATFORM_SWITCH": "ON",
         "CMAKE_BUILD_TYPE": "Release"
       }
+    },
+    {
+      "name": "switch2",
+      "displayName": "Switch 2 (NRO, Release)",
+      "inherits": "base",
+      "cacheVariables": {
+        "PLATFORM_SWITCH2": "ON",
+        "CMAKE_BUILD_TYPE": "Release"
+      }
     }
   ],
   "buildPresets": [
     { "name": "desktop", "configurePreset": "desktop" },
-    { "name": "switch", "configurePreset": "switch" }
+    { "name": "switch", "configurePreset": "switch" },
+    { "name": "switch2", "configurePreset": "switch2" }
   ]
 }

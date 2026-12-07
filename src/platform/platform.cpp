@@ -2,7 +2,11 @@
 
 #include <sys/stat.h>
 
+#if defined(__SDL3__)
+#include <SDL3/SDL_video.h>
+#else
 #include <GLFW/glfw3.h>
+#endif
 
 namespace komono::platform
 {
@@ -11,7 +15,11 @@ namespace komono::platform
 
 const char* name()
 {
+#ifdef __SWITCH2__
+    return "Switch 2";
+#else
     return "Switch";
+#endif
 }
 
 std::string dataDir()
@@ -24,6 +32,22 @@ std::string caCertsDir()
     // ビルド時に Let's Encrypt のルート証明書を romfs に置いている (cmake/KomonoCaCerts.cmake)
     return "romfs:/cacerts";
 }
+
+#ifdef __SWITCH2__
+
+std::vector<std::pair<std::string, std::string>> mpvOptions()
+{
+    return {
+        // Switch 2 では nvtegra (Switch 1 の NVDEC) を使えないので、ソフトウェアでデコードする。
+        // デコードは別のスレッドで先に進めておく (Switch 1 と同じ理由)
+        {"hwdec", "no"},
+        {"vd-queue-enable", "yes"},
+        {"vd-queue-max-samples", "8"},
+        {"profile", "fast"},
+    };
+}
+
+#else
 
 std::vector<std::pair<std::string, std::string>> mpvOptions()
 {
@@ -42,6 +66,8 @@ std::vector<std::pair<std::string, std::string>> mpvOptions()
         {"profile", "fast"},
     };
 }
+
+#endif  // __SWITCH2__
 
 #else
 
@@ -76,10 +102,15 @@ void ensureDataDir()
     mkdir(dataDir().c_str(), 0755);
 }
 
-// Switch・PC とも Borealis は GLFW でウィンドウと GL コンテキストを作る
+// Borealis がウィンドウと GL コンテキストを作るライブラリから取る
+// (PC と Switch 1 は GLFW、Switch 2 は SDL3)
 void* getGLProcAddress(const char* name)
 {
+#if defined(__SDL3__)
+    return reinterpret_cast<void*>(SDL_GL_GetProcAddress(name));
+#else
     return reinterpret_cast<void*>(glfwGetProcAddress(name));
+#endif
 }
 
 }  // namespace komono::platform

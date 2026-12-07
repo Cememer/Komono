@@ -5,7 +5,7 @@ cmake_minimum_required(VERSION 3.16)
 # ビルド対象は次のいずれかを ON にして選ぶ。
 #   -DPLATFORM_DESKTOP=ON : PC (開発用)
 #   -DPLATFORM_SWITCH=ON  : Switch 1 (NRO)
-#   -DPLATFORM_SWITCH2=ON : Switch 2 (kaiHEN) ※M6で対応予定
+#   -DPLATFORM_SWITCH2=ON : Switch 2 (kaiHEN、NRO)
 
 set(KOMONO_ROOT ${CMAKE_CURRENT_SOURCE_DIR})
 set(BOREALIS_ROOT ${KOMONO_ROOT}/library/borealis)
@@ -21,7 +21,9 @@ endif ()
 
 option(PLATFORM_SWITCH2 "build for Nintendo Switch 2 (kaiHEN)" OFF)
 if (PLATFORM_SWITCH2)
-    message(FATAL_ERROR "PLATFORM_SWITCH2 はまだ対応していません (M6で対応予定)")
+    # libmpv の描画 API は OpenGL しかないので、Switch 2 でも Borealis を GL (EGL + Zink) で描く。
+    # Borealis の既定は Vulkan なので、パッチ (patches/borealis/0001) で足したオプションで切り替える
+    set(BOREALIS_SWITCH2_OPENGL ON CACHE BOOL "" FORCE)
 endif ()
 
 # Borealis (XITRIX 版) に Komono のパッチを当てる (patches/borealis/)

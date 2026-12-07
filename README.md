@@ -96,6 +96,9 @@ CMakeのプリセットでビルドします。成果物は `build/<プリセッ
 # Switch 1: build/switch/komono.nro
 docker compose run --rm switch bash -c "cmake --preset switch && cmake --build --preset switch"
 
+# Switch 2: build/switch2/komono.nro (kaiHEN の hbmenu から起動する)
+docker compose run --rm switch2 bash -c "cmake --preset switch2 && cmake --build --preset switch2"
+
 # PC (Linux): build/desktop/komono
 docker compose run --rm desktop bash -c "cmake --preset desktop && cmake --build --preset desktop"
 ```
