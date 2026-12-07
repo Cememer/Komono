@@ -24,6 +24,10 @@ if (PLATFORM_SWITCH2)
     message(FATAL_ERROR "PLATFORM_SWITCH2 はまだ対応していません (M6で対応予定)")
 endif ()
 
+# Borealis (XITRIX 版) に Komono のパッチを当てる (patches/borealis/)
+include(${KOMONO_ROOT}/cmake/KomonoPatches.cmake)
+komono_apply_patches(${BOREALIS_ROOT} ${KOMONO_ROOT}/patches/borealis)
+
 # Borealis のビルドオプションとツールチェーン(project() より前に読み込む必要がある)
 include(${BOREALIS_LIBRARY}/cmake/commonOption.cmake)
 include(${BOREALIS_LIBRARY}/cmake/toolchain.cmake)
