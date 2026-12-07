@@ -32,6 +32,12 @@ std::vector<std::pair<std::string, std::string>> mpvOptions()
         // mpv の既定の対象コーデックには MPEG-2 が入らないため、original 画質用に加える
         {"hwdec", "nvtegra-copy"},
         {"hwdec-codecs", "h264,hevc,mpeg2video"},
+        // デコード (NVDEC の完了待ちと CPU 側への写し) を別のスレッドで先に進めておく。
+        // 既定ではインターレース解除 (bwdif) と同じスレッドで順に動くため、1920x1080 の
+        // 60fps 出力では 1 フレームの持ち時間 (16.7ms) に収まらずに落ちることがあった。
+        // 写したフレームは 1 枚 約 3MB なので、8 枚までにする
+        {"vd-queue-enable", "yes"},
+        {"vd-queue-max-samples", "8"},
         // GPU の負荷を抑える (スケーラーを bilinear にする、など)
         {"profile", "fast"},
     };
