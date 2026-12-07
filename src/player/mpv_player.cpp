@@ -92,6 +92,9 @@ bool MpvPlayer::initialize()
         // bwdif (mode=send_field) で 1 フィールドを 1 フレームにして、59.94fps で出す。
         // KonomiTV が変換した H.264 / HEVC はプログレッシブなので、何もしない
         {"deinterlace", "auto"},
+        // 画面はメインループが vsync ごとに描く。既定 (0.05 秒) では mpv_render_context_render() が
+        // フレームの表示予定時刻まで止まり、30fps の映像だと UI まで 30fps に落ちるので、待たせない
+        {"video-timing-offset", "0"},
     };
     for (const auto& [key, value] : commonOptions)
         setOption(mpv_, key, value);
