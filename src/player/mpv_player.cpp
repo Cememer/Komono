@@ -98,6 +98,12 @@ bool MpvPlayer::initialize()
     for (const auto& [key, value] : platform::mpvOptions())
         setOption(mpv_, key.c_str(), value.c_str());
 
+    // データのディレクトリに mpv.conf を置くと、mpv_initialize() で読まれて上の設定を上書きする。
+    // 再生の設定を、ビルドし直さずに実機で試すために使う (無ければ何もしない)
+    const std::string configDir = platform::dataDir();
+    setOption(mpv_, "config-dir", configDir.c_str());
+    setOption(mpv_, "config", "yes");
+
     mpv_request_log_messages(mpv_, brls::Logger::getLogLevel() >= brls::LogLevel::LOG_DEBUG ? "v" : "info");
 
     if (mpv_initialize(mpv_) < 0)
