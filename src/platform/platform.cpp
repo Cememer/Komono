@@ -2,6 +2,10 @@
 
 #include <sys/stat.h>
 
+#ifdef __SWITCH2__
+#include <switch.h>
+#endif
+
 #if defined(__SDL3__)
 #include <SDL3/SDL_video.h>
 #else
@@ -35,12 +39,29 @@ std::string caCertsDir()
 
 #ifdef __SWITCH2__
 
+namespace
+{
+
+// このアプリが使えるコアの数
+int usableCoreCount()
+{
+    u64 mask = 0;
+    if (R_FAILED(svcGetInfo(&mask, InfoType_CoreMask, CUR_PROCESS_HANDLE, 0)) || mask == 0)
+        return 3;
+    return __builtin_popcountll(mask);
+}
+
+}  // namespace
+
 std::vector<std::pair<std::string, std::string>> mpvOptions()
 {
     return {
         // Switch 2 では nvtegra (Switch 1 の NVDEC) を使えないので、ソフトウェアでデコードする。
         // デコードは別のスレッドで先に進めておく (Switch 1 と同じ理由)
         {"hwdec", "no"},
+        // Switch 向けの FFmpeg はコア数を数えられず、mpv の自動 (0) では 1 コア分しか使わない。
+        // 使えるコアの数だけ、フレーム単位で並べてデコードする
+        {"vd-lavc-threads", std::to_string(usableCoreCount())},
         {"vd-queue-enable", "yes"},
         {"vd-queue-max-samples", "8"},
         {"profile", "fast"},
