@@ -1,0 +1,97 @@
+# Komono: Switch 2 (kaiHEN) 向け FFmpeg
+#
+# docker/switch/pkgbuild/ffmpeg と同じ構成に、本体のデコードサービスを使う H.264 のデコーダー
+# h264_viddec (https://github.com/ouncebrew/FFmpeg、Apache License 2.0) を足したもの。
+#   - h264_viddec は libounce の API を使うので、libounce のヘッダーでビルドする
+#   - libmpv は Switch 1 と共通のもの (switch-libmpv-komono) を使う。FFmpeg の nvtegra の型を参照するので、
+#     Switch 2 では使えない nvtegra も有効のままにする
+#
+# switch-ffmpeg-komono と同じ場所 (portlibs/switch) に同じファイルを入れるため、入れ替えて使う (conflicts)。
+# 外部のパッチとソースは固定コミットから取得してハッシュで検証する。Komono で足した修正だけをここに置く。
+#   - viddec-h264-keep-decoder.patch : 放送では SPS/PPS の中身が GOP ごとに少し変わる。画面の大きさが同じなら
+#                                      デコーダーを作り直さない (作り直すと、ほとんどのフレームが落ちる)
+
+pkgname=switch2-ffmpeg-komono
+pkgver=7.1
+pkgrel=1
+pkgdesc='FFmpeg for Komono on Switch 2 (GPLv3, mbedTLS, system service H.264 decoding)'
+arch=('any')
+url='https://ffmpeg.org/'
+license=('GPL3')
+options=(!strip staticlibs)
+provides=("switch-ffmpeg=${pkgver}" "switch-ffmpeg-komono=${pkgver}")
+conflicts=('switch-ffmpeg' 'switch-ffmpeg-komono')
+depends=('switch-zlib' 'switch-bzip2' 'switch-mbedtls' 'libounce')
+makedepends=('switch-pkg-config' 'dkp-toolchain-vars')
+
+_dkp_commit=5cf3a4da7665a04032565a3e788656cb485dd279
+_ounce_commit=d598c6d553b32cf0d7825951c35ce3fb285eebc4
+_ounce_url="https://raw.githubusercontent.com/ouncebrew/FFmpeg/${_ounce_commit}/libavcodec"
+source=(
+  "https://ffmpeg.org/releases/ffmpeg-${pkgver}.tar.xz"
+  "ffmpeg-${pkgver}.patch::https://raw.githubusercontent.com/devkitPro/pacman-packages/${_dkp_commit}/switch/ffmpeg/ffmpeg-${pkgver}.patch"
+  "${_ounce_url}/viddec.c"
+  "${_ounce_url}/viddec.h"
+  "${_ounce_url}/viddec_h264.c"
+  "viddec-h264-keep-decoder.patch"
+)
+sha256sums=(
+  '40973d44970dbc83ef302b0609f2e74982be2d85916dd2ee7472d30678a7abe6'
+  '1792380b992e3554a4abcddf0d7b395bfd8c118ac7c6e38c8f2fb0d39753a390'
+  'a7ebff1edb1b5415455c63fb0b2cf5310a384f31d35b18161189a3bcfdaa0263'
+  '9386cc53e4769cd024f4caea714a3615355c256d2c4486b234c3e01c2c9cb3c0'
+  'c241fca4ecb637014eb83d8e1fb7ef2ad3c58352e66348382724d421d2b66b9a'
+  '9461a5a0c36caa3197dd773ea37a1c12e19500bb7612035edcf68351ba99a856'
+)
+
+prepare() {
+  cd ffmpeg-$pkgver
+  patch -Np1 -i "$srcdir/ffmpeg-${pkgver}.patch"
+
+  # h264_viddec を FFmpeg に登録する
+  cp "$srcdir"/viddec.c "$srcdir"/viddec.h "$srcdir"/viddec_h264.c libavcodec/
+  patch -Np1 -i "$srcdir/viddec-h264-keep-decoder.patch"
+  printf '\nOBJS-$(CONFIG_H264_VIDDEC_DECODER) += viddec.o viddec_h264.o\n' >> libavcodec/Makefile
+  sed -i 's/^extern const FFCodec ff_h264_decoder;$/&\nextern const FFCodec ff_h264_viddec_decoder;/' libavcodec/allcodecs.c
+  grep -q ff_h264_viddec_decoder libavcodec/allcodecs.c
+}
+
+build() {
+  cd ffmpeg-$pkgver
+
+  # ツールチェーンへのパスだけを使う。コンパイラーのオプションは configure に渡す
+  source ${DEVKITPRO}/switch2vars.sh
+  unset CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS
+
+  local _portlibs=${DEVKITPRO}/portlibs/switch
+  local _flags="-D__SWITCH__ -D__SWITCH2__ -D_GNU_SOURCE -O2 -mcpu=cortex-a78c+crypto -mtp=soft -fPIC -ftls-model=local-exec -I${_portlibs}/include -isystem ${DEVKITPRO}/libounce/include"
+
+  # libounce のライブラリ名は libnx と同じ (-lnx)
+  ./configure --prefix=${_portlibs} \
+    --enable-gpl --enable-version3 \
+    --disable-shared --enable-static \
+    --cross-prefix=aarch64-none-elf- --enable-cross-compile \
+    --arch=aarch64 --cpu=cortex-a78c --target-os=horizon --enable-pic \
+    --extra-cflags="${_flags}" \
+    --extra-cxxflags="${_flags}" \
+    --extra-ldflags="-fPIE -L${_portlibs}/lib -L${DEVKITPRO}/libounce/lib" \
+    --extra-libs='-lnx' \
+    --disable-runtime-cpudetect --disable-programs --disable-debug --disable-doc --disable-autodetect \
+    --enable-asm --enable-neon \
+    --disable-avdevice --disable-encoders --disable-muxers \
+    --enable-swscale --enable-swresample --enable-network \
+    --disable-protocols --enable-protocol=file,http,https,tcp,tls,httpproxy \
+    --enable-zlib --enable-bzlib --enable-mbedtls --enable-nvtegra
+  grep -q '^CONFIG_H264_VIDDEC_DECODER=yes' ffbuild/config.mak
+
+  make -j$(nproc)
+}
+
+package() {
+  cd ffmpeg-$pkgver
+
+  make DESTDIR="$pkgdir" install
+
+  # サンプルは要らない
+  rm -r "$pkgdir"${DEVKITPRO}/portlibs/switch/share
+}

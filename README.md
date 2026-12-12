@@ -23,6 +23,7 @@ Nintendo Switch 1/2 (HomeBrew)向け、KonomiTVクライアントアプリ。
   - SwitchライクのUIにする
 - libmpv / FFmpeg (Switch対応)
   - Switch 1 では nvtegra (NVDEC) でハードウェアデコードする
+  - Switch 2 では H.264 を本体のデコードサービス (h264_viddec) でデコードする。HEVC と MPEG-2 はソフトウェアデコード
 
 ## Credits (使用ライブラリ)
 - [XITRIX/borealis](https://github.com/XITRIX/borealis) (Apache License 2.0)
@@ -33,6 +34,7 @@ Nintendo Switch 1/2 (HomeBrew)向け、KonomiTVクライアントアプリ。
   - KonomiTV API との HTTPS 通信と、ライブ配信の受信。Switch 版は devkitPro の switch-curl で、TLS は本体の SSL サービスを使う
 - [FFmpeg](https://ffmpeg.org/) 7.1 (Switch 版は GPL version 3 or later の構成でビルド)
   - nvtegra のハードウェアデコードは averne 氏によるもので、[devkitPro/pacman-packages](https://github.com/devkitPro/pacman-packages/tree/master/switch/ffmpeg) のパッチを使う
+  - Switch 2 の H.264 のハードウェアデコード (h264_viddec) は Souldbminer 氏によるもので、[ouncebrew/FFmpeg](https://github.com/ouncebrew/FFmpeg) のソース (Apache License 2.0) を使う
 - [mpv](https://mpv.io/) 0.39.0 (libmpv、GPL 構成)
   - Switch 対応は [devkitPro/pacman-packages](https://github.com/devkitPro/pacman-packages/tree/master/switch/libmpv) のパッチを使う
 - [Mbed TLS](https://github.com/Mbed-TLS/mbedtls) 2.28 (Apache License 2.0 / GPL-2.0-or-later)
@@ -53,7 +55,7 @@ Docker / Docker Composeでビルド環境を用意しています。ベースは
 | サービス | 対象 | 内容 |
 | --- | --- | --- |
 | `switch` | Switch 1 | devkitA64 + libnx + portlibs + FFmpeg / libmpv (独自ビルド) |
-| `switch2` | Switch 2 (kaiHEN) | `switch` + [ounce-devkit](https://github.com/ouncebrew/ounce-devkit) (libounce / OunceVK / libkaihen) |
+| `switch2` | Switch 2 (kaiHEN) | `switch` + [ounce-devkit](https://github.com/ouncebrew/ounce-devkit) (libounce / OunceVK / libkaihen) + Switch 2 向けの FFmpeg (独自ビルド) |
 | `desktop` | PC (Linux) | Debian + GLFW / OpenGL + libmpv (Debian のパッケージ)。UI・API の開発用 |
 
 ```sh
@@ -71,14 +73,16 @@ docker compose run --rm switch make
 ベースイメージのタグを固定したい場合は、環境変数 `DEVKITA64_TAG` で指定できます。
 
 ### FFmpeg / libmpv
-Switch 1/2 向けの FFmpeg と libmpv は、`switch` イメージの作成時に `docker/switch/pkgbuild/` の PKGBUILD でビルドし、devkitPro 配布の `switch-ffmpeg` / `switch-libmpv` と入れ替えます。ビルドオプションは各 PKGBUILD に記録しています。
+Switch 1/2 向けの FFmpeg と libmpv は、`switch` イメージの作成時に `docker/switch/pkgbuild/` の PKGBUILD でビルドし、devkitPro 配布の `switch-ffmpeg` / `switch-libmpv` と入れ替えます。`switch2` イメージでは、さらに FFmpeg だけを `docker/switch2/pkgbuild/` のもの (同じ構成に h264_viddec を足したもの) に入れ替えます。ビルドオプションは各 PKGBUILD に記録しています。
+
+PKGBUILD を変えたら `docker compose build switch switch2` でイメージを作り直してください。
 
 | ライブラリ | 主な構成 |
 | --- | --- |
 | FFmpeg 7.1 | `--enable-gpl --enable-version3`、TLS は `--enable-mbedtls`、`--enable-nvtegra`。エンコーダ・マルチプレクサ・avdevice は外す |
 | libmpv 0.39.0 | `-Dgpl=true`、OpenGL の描画 API (`-Dplain-gl`)、音声は ao_hos (audren)。SDL2・Lua・libarchive は外す |
 
-パッチはリポジトリに置かず、devkitPro/pacman-packages の固定コミットから取得し、SHA-256 で検証します。
+外部のパッチやソースはリポジトリに置かず、devkitPro/pacman-packages と ouncebrew/FFmpeg の固定コミットから取得し、SHA-256 で検証します。Komono で足した修正だけを PKGBUILD と同じ場所に置きます。
 
 ### ビルド
 UIライブラリの [Borealis](https://github.com/XITRIX/borealis) は `library/borealis`、JSONライブラリの [nlohmann/json](https://github.com/nlohmann/json) は `library/json` にサブモジュールとして置いています。クローン後に取得してください。Borealis内のGLFW (PC・Switch 1) とSDL3 (Switch 2) も使います。

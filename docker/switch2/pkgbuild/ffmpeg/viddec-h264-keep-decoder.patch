@@ -1,0 +1,36 @@
+--- a/libavcodec/viddec_h264.c
++++ b/libavcodec/viddec_h264.c
+@@ -39,6 +39,7 @@
+     int config_ok;
+     int nal_len_size; /* 1/2/4 from avcC, 4 default */
+     int is_avcc;      /* 1: avcC length-prefixed, 0: Annex-B, -1: unknown */
++    unsigned same_size_changes; /* SPS/PPS byte changes kept at the same size */
+ } ViddecH264Context;
+ 
+ static int viddec_h264_init(AVCodecContext *avctx)
+@@ -263,6 +264,25 @@
+         !memcmp(sps, csps, sps_len) && !memcmp(pps, cpps, pps_len))
+         return 0;
+ 
++    /* Broadcast streams repeat SPS/PPS at every GOP, and the bytes may differ
++     * (trailing zero bytes, another PPS) while the picture size stays the
++     * same. The service reads the in-band SPS/PPS of each access unit, so
++     * only a change of the coded size needs a new decoder. Recreating it at
++     * every GOP drops most frames. */
++    {
++        int nw, nh, ow, oh, vw, vh;
++        if (viddec_h264_sps_dims(sps, sps_len, &nw, &nh, &vw, &vh) == 0 &&
++            viddec_h264_sps_dims(csps, csps_len, &ow, &oh, &vw, &vh) == 0 &&
++            nw == ow && nh == oh) {
++            if (!ctx->same_size_changes++)
++                av_log(avctx, AV_LOG_VERBOSE,
++                       "viddec_h264: SPS/PPS bytes changed at the same size "
++                       "(sps %zu -> %zu, pps %zu -> %zu), keeping decoder\n",
++                       csps_len, sps_len, cpps_len, pps_len);
++            return 0;
++        }
++    }
++
+     av_log(avctx, AV_LOG_INFO, "viddec_h264: SPS/PPS changed, recreating decoder\n");
+     /* Size the recreated decoder from the new SPS: the service config
+      * takes the largest coded size of the stream, so a resolution change
