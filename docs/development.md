@@ -22,7 +22,7 @@ docker compose run --rm switch2
 docker compose run --rm switch aarch64-none-elf-gcc --version
 ```
 
-ベースイメージのタグを固定したい場合は、環境変数 `DEVKITA64_TAG` で指定できます。
+コンパイラー (devkitA64) とportlibsは、ベースイメージに入っている版をそのまま使います。`pkg.devkitpro.org` がGitHub Actionsからの接続を断ることがあるため、`dkp-pacman` での更新はしません。版を変えたいときは、ベースイメージのタグを環境変数 `DEVKITA64_TAG` で指定してください。
 
 ## ビルド
 UIライブラリの [Borealis](https://github.com/XITRIX/borealis) は `library/borealis`、JSONライブラリの [nlohmann/json](https://github.com/nlohmann/json) は `library/json` にサブモジュールとして置いています。クローン後に取得してください。ウィンドウと入力には、PCではBorealisに同梱のGLFW、Switch 1ではdevkitProの `switch-glfw`、Switch 2ではBorealisに同梱のSDL3を使います。

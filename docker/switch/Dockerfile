@@ -1,7 +1,7 @@
 # Komono: Nintendo Switch 1/2 (HomeBrew) 向けビルド環境
 #
 # devkitPro公式のdevkitA64イメージ(Debian bookworm + devkitA64 + libnx)をベースに、
-# Borealis(UI)やネットワーク処理で使用するportlibsを追加する。
+# Borealis(UI)やネットワーク処理では、イメージに入っているportlibsを使う。
 #
 # FFmpeg / libmpv は pkgbuild/ の PKGBUILD で独自にビルドし、devkitPro 配布の
 # switch-ffmpeg / switch-libmpv と入れ替える。
@@ -21,14 +21,16 @@ RUN apt-get update \
         xz-utils \
     && rm -rf /var/lib/apt/lists/*
 
-# Switch向けportlibs
+# Switch向けportlibs。すべてベースイメージに入っているので、揃っているかだけを確かめる。
+# pkg.devkitpro.org は GitHub Actions からの接続を 403 で断ることがあるため、dkp-pacman での取得や更新はしない。
+# コンパイラーなどを新しくするときは、ベースイメージのタグ (DEVKITA64_TAG) を変える。
 #   switch-glfw / switch-mesa / switch-libdrm_nouveau / switch-glm : Borealis(OpenGL描画)
 #   switch-freetype / switch-harfbuzz / switch-libpng / switch-libjpeg-turbo / switch-libwebp : フォント・画像
 #   switch-curl / switch-zlib : KonomiTVへのHTTPS通信 (curlのTLSは本体のSSLサービスを使う)
 #   switch-mbedtls / switch-bzip2 : FFmpeg の TLS / 圧縮
-RUN dkp-pacman -Syu --noconfirm \
-    && dkp-pacman -S --needed --noconfirm \
-        switch-dev \
+RUN dkp-pacman -Q \
+        libnx \
+        switch-tools \
         switch-cmake \
         switch-pkg-config \
         switch-glfw \
@@ -43,8 +45,7 @@ RUN dkp-pacman -Syu --noconfirm \
         switch-curl \
         switch-mbedtls \
         switch-zlib \
-        switch-bzip2 \
-    && yes | dkp-pacman -Scc
+        switch-bzip2
 
 # FFmpeg / libmpv のパッケージ作成に使うツール
 #   fakeroot / file / zstd : dkp-makepkg

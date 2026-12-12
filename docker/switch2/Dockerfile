@@ -29,15 +29,15 @@ RUN apt-get update \
         glslang-tools \
     && rm -rf /var/lib/apt/lists/*
 
-# 署名鍵を登録し(フィンガープリントが一致しなければ失敗する)、[ounce]を追加して導入する。
-# devkitA64はounceのパッケージが要求する版に合わせて最新へ更新する。
+# 署名鍵を登録し(フィンガープリントが一致しなければ失敗する)、[ounce]から導入する。
+# pkg.devkitpro.org は GitHub Actions からの接続を 403 で断ることがあるので、[ounce]だけを書いた設定を使う。
+# 依存する devkitPro のパッケージはベースイメージに入っている。
 RUN curl -fsSL -o /tmp/ounce.gpg "${OUNCE_REPO_URL}/ounce.gpg" \
     && dkp-pacman-key --add /tmp/ounce.gpg \
     && dkp-pacman-key --lsign-key "${OUNCE_SIGNING_KEY}" \
     && rm /tmp/ounce.gpg \
-    && printf '\n[ounce]\nServer = %s\n' "${OUNCE_REPO_URL}" >> /opt/devkitpro/pacman/etc/pacman.conf \
-    && dkp-pacman -Syu --noconfirm \
-    && dkp-pacman -S --needed --noconfirm libounce ouncevk libkaihen \
+    && printf '[options]\nArchitecture = auto\n\n[ounce]\nServer = %s\n' "${OUNCE_REPO_URL}" > /opt/devkitpro/pacman/etc/pacman-ounce.conf \
+    && dkp-pacman --config /opt/devkitpro/pacman/etc/pacman-ounce.conf -Sy --needed --noconfirm libounce ouncevk libkaihen \
     && dkp-pacman -Q devkitA64 libounce ouncevk libkaihen \
     && yes | dkp-pacman -Scc
 
