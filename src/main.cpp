@@ -5,6 +5,8 @@
 #include "config/launch_options.hpp"
 #include "config/settings.hpp"
 #include "net/http_client.hpp"
+#include "platform/env_file.hpp"
+#include "platform/platform.hpp"
 #include "view/channel_list_tab.hpp"
 #include "view/main_activity.hpp"
 #include "view/player_activity.hpp"
@@ -22,6 +24,9 @@ int main(int argc, char* argv[])
         brls::Application::enableDebuggingView(true);
     // 通信や mpv の読み込みのスレッドからもログを出すため
     brls::Logger::setThreadSafeLogging(true);
+
+    // データのディレクトリの env.txt に書いた環境変数を、ウィンドウ (GL) を作る前に設定する
+    komono::platform::loadEnvFile(komono::platform::dataDir() + "/env.txt");
 
     komono::net::globalInit();
     komono::SettingsStore::shared().load();
