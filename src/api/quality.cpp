@@ -21,4 +21,20 @@ bool isLiveQuality(const std::string& quality)
     return std::find(qualities.begin(), qualities.end(), quality) != qualities.end();
 }
 
+const std::vector<std::string>& videoQualities()
+{
+    static const std::vector<std::string> qualities = [] {
+        std::vector<std::string> list = liveQualities();
+        list.erase(std::remove(list.begin(), list.end(), "original"), list.end());
+        return list;
+    }();
+    return qualities;
+}
+
+bool isVideoQuality(const std::string& quality)
+{
+    const auto& qualities = videoQualities();
+    return std::find(qualities.begin(), qualities.end(), quality) != qualities.end();
+}
+
 }  // namespace komono::api

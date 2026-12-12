@@ -48,6 +48,16 @@ HttpClient::~HttpClient()
 
 HttpResponse HttpClient::get(const std::string& url)
 {
+    return perform(url, nullptr);
+}
+
+HttpResponse HttpClient::put(const std::string& url)
+{
+    return perform(url, "PUT");
+}
+
+HttpResponse HttpClient::perform(const std::string& url, const char* method)
+{
     HttpResponse response;
     if (!curl_)
     {
@@ -60,6 +70,9 @@ HttpResponse HttpClient::get(const std::string& url)
 
     char errorBuffer[CURL_ERROR_SIZE] = {};
     detail::applyCommonOptions(curl_, url, errorBuffer);
+    // 無ければ GET
+    if (method)
+        curl_easy_setopt(curl_, CURLOPT_CUSTOMREQUEST, method);
     curl_easy_setopt(curl_, CURLOPT_CONNECTTIMEOUT, CONNECT_TIMEOUT_SEC);
     curl_easy_setopt(curl_, CURLOPT_TIMEOUT, TIMEOUT_SEC);
     // 対応している圧縮方式 (gzip など) をすべて受け付ける。チャンネル一覧の JSON が小さくなる

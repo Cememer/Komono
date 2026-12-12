@@ -38,8 +38,12 @@ class HttpClient
     HttpClient& operator=(const HttpClient&) = delete;
 
     HttpResponse get(const std::string& url);
+    // 本文の無い PUT
+    HttpResponse put(const std::string& url);
 
   private:
+    HttpResponse perform(const std::string& url, const char* method);
+
     CURL* curl_ = nullptr;
 };
 

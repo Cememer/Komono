@@ -5,10 +5,12 @@
 #include <string>
 
 #include "api/channel.hpp"
+#include "api/video.hpp"
 
 namespace komono::net
 {
 class HttpClient;
+struct HttpResponse;
 }
 
 namespace komono::api
@@ -66,6 +68,20 @@ class KonomiTVClient
     // GET /api/channels/{display_channel_id}/logo。画像 (ふつうは PNG) のバイト列を返す
     ApiResult<std::string> fetchLogo(const std::string& displayChannelId);
 
+    // GET /api/videos。録画番組を新しい順に 30 件ずつ返す。page は 1 から。範囲外なら空のページになる
+    ApiResult<RecordedProgramPage> fetchVideos(int page);
+
+    // GET /api/videos/{video_id}/thumbnail。画像 (WebP) のバイト列を返す
+    ApiResult<std::string> fetchVideoThumbnail(int videoId);
+
+    // 録画の配信のプレイリストを取得する。quality は videoQualities() のどれか。
+    // sessionId は視聴ごとに決める値で、サーバーは 1 つの番組と画質に結び付ける (変えるときは別の値にする)
+    ApiResult<std::vector<VideoSegment>> fetchVideoSegments(int videoId, const std::string& quality,
+                                                            const std::string& sessionId);
+
+    // 録画の配信のセッションを保つ。サーバーは 10 秒要求が無いとセッションを破棄する
+    ApiResult<std::string> keepVideoAlive(int videoId, const std::string& quality, const std::string& sessionId);
+
     // ライブ配信 (MPEG-TS) の URL。再生は mpv が直接この URL を開く
     static std::string liveStreamUrl(const std::string& serverUrl, const std::string& displayChannelId,
                                      const std::string& quality);
@@ -80,6 +96,7 @@ class KonomiTVClient
 
   private:
     ApiResult<std::string> get(const std::string& path);
+    static ApiResult<std::string> toResult(net::HttpResponse response);
 
     std::string serverUrl_;
     std::unique_ptr<net::HttpClient> http_;

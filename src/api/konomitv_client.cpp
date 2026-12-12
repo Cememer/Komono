@@ -1,10 +1,22 @@
 #include "api/konomitv_client.hpp"
 
 #include "api/channel_json.hpp"
+#include "api/hls_playlist.hpp"
+#include "api/video_json.hpp"
 #include "net/http_client.hpp"
 
 namespace komono::api
 {
+
+namespace
+{
+
+std::string videoStreamPath(int videoId, const std::string& quality, const char* name, const std::string& sessionId)
+{
+    return "/api/streams/video/" + std::to_string(videoId) + "/" + quality + "/" + name + "?session_id=" + sessionId;
+}
+
+}  // namespace
 
 KonomiTVClient::KonomiTVClient(std::string serverUrl)
     : serverUrl_(std::move(serverUrl))
@@ -16,9 +28,12 @@ KonomiTVClient::~KonomiTVClient() = default;
 
 ApiResult<std::string> KonomiTVClient::get(const std::string& path)
 {
-    ApiResult<std::string> result;
-    net::HttpResponse response = http_->get(serverUrl_ + path);
+    return toResult(http_->get(serverUrl_ + path));
+}
 
+ApiResult<std::string> KonomiTVClient::toResult(net::HttpResponse response)
+{
+    ApiResult<std::string> result;
     if (!response.error.empty())
     {
         result.error = {ApiErrorKind::Network, 0, response.error};
@@ -71,6 +86,54 @@ ApiResult<Channel> KonomiTVClient::fetchChannel(const std::string& displayChanne
 ApiResult<std::string> KonomiTVClient::fetchLogo(const std::string& displayChannelId)
 {
     return get("/api/channels/" + displayChannelId + "/logo");
+}
+
+ApiResult<RecordedProgramPage> KonomiTVClient::fetchVideos(int page)
+{
+    ApiResult<RecordedProgramPage> result;
+    ApiResult<std::string> body = get("/api/videos?order=desc&page=" + std::to_string(page));
+    if (!body)
+    {
+        result.error = body.error;
+        return result;
+    }
+
+    std::string parseError;
+    result.value = parseRecordedProgramPage(*body.value, parseError);
+    if (!result.value)
+        result.error = {ApiErrorKind::Parse, 0, parseError};
+    return result;
+}
+
+ApiResult<std::string> KonomiTVClient::fetchVideoThumbnail(int videoId)
+{
+    return get("/api/videos/" + std::to_string(videoId) + "/thumbnail");
+}
+
+ApiResult<std::vector<VideoSegment>> KonomiTVClient::fetchVideoSegments(int videoId, const std::string& quality,
+                                                                        const std::string& sessionId)
+{
+    ApiResult<std::vector<VideoSegment>> result;
+    const std::string path      = videoStreamPath(videoId, quality, "playlist", sessionId);
+    ApiResult<std::string> body = get(path);
+    if (!body)
+    {
+        result.error = body.error;
+        return result;
+    }
+
+    std::vector<VideoSegment> segments = parseHlsPlaylist(*body.value, serverUrl_ + path);
+    if (segments.empty())
+        result.error = {ApiErrorKind::Parse, 0, "no segments in the playlist"};
+    else
+        result.value = std::move(segments);
+    return result;
+}
+
+ApiResult<std::string> KonomiTVClient::keepVideoAlive(int videoId, const std::string& quality,
+                                                      const std::string& sessionId)
+{
+    return toResult(http_->put(serverUrl_ + videoStreamPath(videoId, quality, "keep-alive", sessionId)));
 }
 
 std::string KonomiTVClient::liveStreamUrl(const std::string& serverUrl, const std::string& displayChannelId,

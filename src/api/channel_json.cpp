@@ -1,8 +1,7 @@
 #include "api/channel_json.hpp"
 
-#include <nlohmann/json.hpp>
-
 #include "api/datetime.hpp"
+#include "api/json_util.hpp"
 
 namespace komono::api
 {
@@ -11,16 +10,6 @@ namespace
 {
 
 using nlohmann::json;
-
-// null や欠けている項目は既定値にする。サーバーの版で項目が増減しても読めるようにする
-template <typename T>
-T valueOr(const json& object, const char* key, T fallback)
-{
-    const auto it = object.find(key);
-    if (it == object.end() || it->is_null())
-        return fallback;
-    return it->get<T>();
-}
 
 std::optional<Program> parseProgram(const json& object)
 {

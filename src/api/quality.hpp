@@ -15,4 +15,9 @@ const std::vector<std::string>& liveQualities();
 
 bool isLiveQuality(const std::string& quality);
 
+// 録画の配信 (HLS) で選べる画質。liveQualities() から、録画では使えない original を除いたもの
+const std::vector<std::string>& videoQualities();
+
+bool isVideoQuality(const std::string& quality);
+
 }  // namespace komono::api
