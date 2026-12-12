@@ -4,21 +4,25 @@
 
 #include <functional>
 #include <string>
+#include <vector>
 
 #include "api/channel.hpp"
+#include "api/video.hpp"
 
 namespace komono
 {
 
-// プレイヤーで A / + を押すと画面の右側に出す欄。
-// 見ているチャンネルの放送中と次の番組を出し、画質を切り替えられる。
+// プレイヤーで + (テレビでは A でも) を押すと画面の右側に出す欄。
+// 見ているチャンネルの放送中と次の番組か、録画の番組情報を出し、画質を切り替えられる。
 //   A: 画質を選ぶ / B・+: 閉じる
 class PlayerInfoPanel : public brls::Box
 {
   public:
-    PlayerInfoPanel();
+    // qualities は画質の選択肢
+    explicit PlayerInfoPanel(const std::vector<std::string>& qualities);
 
     void setChannel(const api::Channel& channel);
+    void setRecorded(const api::RecordedProgram& recorded);
     // 画質の選択欄の表示を合わせる (切り替えの処理は呼ばない)
     void setQuality(const std::string& quality);
 
@@ -33,6 +37,8 @@ class PlayerInfoPanel : public brls::Box
     bool isOpen();
 
   private:
+    const std::vector<std::string> qualities_;
+
     brls::Label* channel_            = nullptr;
     brls::Label* time_               = nullptr;
     brls::Label* title_              = nullptr;

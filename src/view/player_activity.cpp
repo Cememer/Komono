@@ -3,14 +3,11 @@
 #include <fmt/format.h>
 
 #include "api/konomitv_client.hpp"
-#include "debug/player_routes.hpp"
+#include "api/quality.hpp"
 #include "net/event_source.hpp"
-#include "platform/cpu_monitor.hpp"
-#include "platform/display.hpp"
-#include "platform/platform.hpp"
 #include "player/mpv_player.hpp"
-#include "player/stats_recorder.hpp"
 #include "view/loading_overlay.hpp"
+#include "view/playback_monitor.hpp"
 #include "view/player_info_panel.hpp"
 #include "view/program_text.hpp"
 #include "view/stats_overlay.hpp"
@@ -24,7 +21,6 @@ namespace komono
 namespace
 {
 
-constexpr brls::Time STATS_INTERVAL_MS = 1000;
 // チャンネルを切り替えてから再生を始めるまでの待ち。続けて押したときに、途中のチャンネルのチューナーを起動しない
 constexpr long SWITCH_DELAY_MS = 600;
 
@@ -63,17 +59,13 @@ PlayerActivity::PlayerActivity(LiveLineup lineup)
 PlayerActivity::PlayerActivity(PlaybackSource source)
     : source_(std::move(source))
     , player_(std::make_unique<MpvPlayer>())
+    , monitor_(std::make_unique<PlaybackMonitor>(*player_))
 {
-    platform::ensureDataDir();
-    recorder_    = std::make_unique<StatsRecorder>(platform::dataDir() + "/playback-stats.csv");
-    cpuMonitor_  = std::make_unique<platform::CpuMonitor>();
-    debugRoutes_ = std::make_unique<debug::PlayerRoutes>(*player_, [this] { return lastStats_; });
 }
 
 PlayerActivity::~PlayerActivity()
 {
     cancelPendingStart();
-    statsTimer_.stop();
     // 状態の受信を先に止める。受信のスレッドが終わるまで待つが、打ち切ればすぐ戻る
     liveEvents_.reset();
     brls::Application::getPlatform()->disableScreenDimming(false);
@@ -91,11 +83,9 @@ brls::View* PlayerActivity::createContentView()
     overlay_ = new LoadingOverlay();
     root->addView(overlay_);
 
-    stats_ = new StatsOverlay();
-    stats_->setVisibility(showStats_ ? brls::Visibility::VISIBLE : brls::Visibility::INVISIBLE);
-    root->addView(stats_);
+    root->addView(monitor_->createOverlay());
 
-    info_ = new PlayerInfoPanel();
+    info_ = new PlayerInfoPanel(api::liveQualities());
     info_->setOnQualityChange([this](const std::string& quality) { changeQuality(quality); });
     info_->setOnClose([this] { closeInfo(); });
     root->addView(info_);
@@ -127,8 +117,7 @@ void PlayerActivity::onContentAvailable()
 
     startPlayback();
 
-    statsTimer_.setCallback([this] { updateStats(); });
-    statsTimer_.start(STATS_INTERVAL_MS);
+    monitor_->start();
 }
 
 void PlayerActivity::registerActions()
@@ -138,10 +127,7 @@ void PlayerActivity::registerActions()
         return true;
     });
     registerAction("komono/player/stats"_i18n, brls::BUTTON_Y, [this](brls::View*) {
-        showStats_ = !showStats_;
-        stats_->setVisibility(showStats_ ? brls::Visibility::VISIBLE : brls::Visibility::INVISIBLE);
-        if (showStats_)
-            updateStats();
+        monitor_->toggleOverlay();
         return true;
     });
 
@@ -185,7 +171,7 @@ void PlayerActivity::startPlayback()
 
     // KonomiTV は /mpegts への接続でチューナーとエンコーダーを起動する。
     // 状態のイベントは並行して受け取り、起動を待たせないよう配信の接続を先に始める
-    recorder_->begin(source_.streamUrl);
+    monitor_->begin(source_.streamUrl);
     player_->load(source_.streamUrl);
     startLiveEvents();
     updateOverlay();
@@ -398,25 +384,6 @@ void PlayerActivity::updateOverlay()
                 overlay_->showLoading(loadingText());
             break;
     }
-}
-
-void PlayerActivity::updateStats()
-{
-    PlayerStats stats = player_->stats();
-    const FrameCounter::Rates rates = player_->takeFrameRates();
-    stats.drawnFps        = rates.drawnFps;
-    stats.uiFps           = rates.uiFps;
-    stats.lateFrames      = rates.late;
-    stats.renderAvgMs     = rates.renderAvgMs;
-    stats.renderMaxMs     = rates.renderMaxMs;
-    stats.presentInterval = platform::presentIntervalText();
-    stats.cpuUsage        = cpuMonitor_->usage();
-    if (player_->state() == PlayerState::Playing)
-        recorder_->record(stats);
-    lastStats_ = stats;
-
-    if (showStats_)
-        stats_->update(player_->state(), player_->errorMessage(), stats);
 }
 
 }  // namespace komono

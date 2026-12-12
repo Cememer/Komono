@@ -5,7 +5,6 @@
 #include <algorithm>
 #include <utility>
 
-#include "api/quality.hpp"
 #include "view/label_text.hpp"
 #include "view/program_text.hpp"
 
@@ -34,8 +33,9 @@ brls::Label* makeLabel(float fontSize, NVGcolor color)
 
 }  // namespace
 
-PlayerInfoPanel::PlayerInfoPanel()
+PlayerInfoPanel::PlayerInfoPanel(const std::vector<std::string>& qualities)
     : brls::Box(brls::Axis::COLUMN)
+    , qualities_(qualities)
 {
     // 画面の右端に、上から下まで重ねる
     setPositionType(brls::PositionType::ABSOLUTE);
@@ -78,15 +78,14 @@ PlayerInfoPanel::PlayerInfoPanel()
     spacer->setGrow(1.0f);
     addView(spacer);
 
-    const std::vector<std::string>& qualities = api::liveQualities();
-    qualityCell_                              = new brls::SelectorCell();
+    qualityCell_ = new brls::SelectorCell();
     // 選んだ時点では選択肢の画面がまだ開いていて、閉じるときにフォーカスをこの欄へ戻す。
     // 知らせた先で欄を閉じて映像にフォーカスを移せるよう、画面が閉じてから知らせる
     qualityCell_->init(
-        "komono/player/info/quality"_i18n, qualities, 0,
+        "komono/player/info/quality"_i18n, qualities_, 0,
         [this](int index) {
-            if (index >= 0 && static_cast<size_t>(index) < api::liveQualities().size())
-                selectedQuality_ = api::liveQualities()[index];
+            if (index >= 0 && static_cast<size_t>(index) < qualities_.size())
+                selectedQuality_ = qualities_[index];
         },
         [this](int) {
             const std::string quality = std::exchange(selectedQuality_, {});
@@ -140,12 +139,23 @@ void PlayerInfoPanel::setChannel(const api::Channel& channel)
     }
 }
 
+void PlayerInfoPanel::setRecorded(const api::RecordedProgram& recorded)
+{
+    const api::Program& program = recorded.program;
+    setLabelText(channel_, recordedChannelText(recorded));
+    setLabelText(time_, program.startTime == 0
+                            ? ""
+                            : fmt::format("{} {}", programDate(program), programTimeWithLength(program)));
+    setLabelText(title_, program.title);
+    setLabelText(description_, truncateText(program.description, DESCRIPTION_MAX_CHARS));
+    following_->setVisibility(brls::Visibility::GONE);
+}
+
 void PlayerInfoPanel::setQuality(const std::string& quality)
 {
-    const std::vector<std::string>& qualities = api::liveQualities();
-    const auto it                             = std::find(qualities.begin(), qualities.end(), quality);
-    if (it != qualities.end())
-        qualityCell_->setSelection(static_cast<int>(it - qualities.begin()), true);
+    const auto it = std::find(qualities_.begin(), qualities_.end(), quality);
+    if (it != qualities_.end())
+        qualityCell_->setSelection(static_cast<int>(it - qualities_.begin()), true);
 }
 
 void PlayerInfoPanel::setOnQualityChange(std::function<void(const std::string&)> handler)
