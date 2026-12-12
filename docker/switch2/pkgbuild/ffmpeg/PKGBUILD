@@ -10,10 +10,12 @@
 # 外部のパッチとソースは固定コミットから取得してハッシュで検証する。Komono で足した修正だけをここに置く。
 #   - viddec-h264-keep-decoder.patch : 放送では SPS/PPS の中身が GOP ごとに少し変わる。画面の大きさが同じなら
 #                                      デコーダーを作り直さない (作り直すと、ほとんどのフレームが落ちる)
+#   - viddec-h264-size-from-sps.patch: 映像の大きさが分からないまま開かれたら、SPS から大きさを読む
+#                                      (大きさが無いとデコーダーを作れず、映像が出ない)
 
 pkgname=switch2-ffmpeg-komono
 pkgver=7.1
-pkgrel=1
+pkgrel=2
 pkgdesc='FFmpeg for Komono on Switch 2 (GPLv3, mbedTLS, system service H.264 decoding)'
 arch=('any')
 url='https://ffmpeg.org/'
@@ -34,6 +36,7 @@ source=(
   "${_ounce_url}/viddec.h"
   "${_ounce_url}/viddec_h264.c"
   "viddec-h264-keep-decoder.patch"
+  "viddec-h264-size-from-sps.patch"
 )
 sha256sums=(
   '40973d44970dbc83ef302b0609f2e74982be2d85916dd2ee7472d30678a7abe6'
@@ -42,6 +45,7 @@ sha256sums=(
   '9386cc53e4769cd024f4caea714a3615355c256d2c4486b234c3e01c2c9cb3c0'
   'c241fca4ecb637014eb83d8e1fb7ef2ad3c58352e66348382724d421d2b66b9a'
   '9461a5a0c36caa3197dd773ea37a1c12e19500bb7612035edcf68351ba99a856'
+  'd87f4cb068bf7ffc2461b642c57c459d659bebbb7ab593a94c5561834c509ba0'
 )
 
 prepare() {
@@ -51,6 +55,7 @@ prepare() {
   # h264_viddec を FFmpeg に登録する
   cp "$srcdir"/viddec.c "$srcdir"/viddec.h "$srcdir"/viddec_h264.c libavcodec/
   patch -Np1 -i "$srcdir/viddec-h264-keep-decoder.patch"
+  patch -Np1 -i "$srcdir/viddec-h264-size-from-sps.patch"
   printf '\nOBJS-$(CONFIG_H264_VIDDEC_DECODER) += viddec.o viddec_h264.o\n' >> libavcodec/Makefile
   sed -i 's/^extern const FFCodec ff_h264_decoder;$/&\nextern const FFCodec ff_h264_viddec_decoder;/' libavcodec/allcodecs.c
   grep -q ff_h264_viddec_decoder libavcodec/allcodecs.c

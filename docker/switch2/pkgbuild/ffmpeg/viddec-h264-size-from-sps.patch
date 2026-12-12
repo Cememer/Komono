@@ -1,0 +1,57 @@
+--- a/libavcodec/viddec_h264.c
++++ b/libavcodec/viddec_h264.c
+@@ -42,6 +42,8 @@
+     unsigned same_size_changes; /* SPS/PPS byte changes kept at the same size */
+ } ViddecH264Context;
+ 
++static void viddec_h264_fill_dims(AVCodecContext *avctx, const ViddecH264Context *ctx);
++
+ static int viddec_h264_init(AVCodecContext *avctx)
+ {
+     ViddecH264Context *ctx = avctx->priv_data;
+@@ -98,7 +100,9 @@
+ 
+     if (ctx->config_ok) {
+ #ifdef __SWITCH2__
+-        int ret = viddec_create(&ctx->be, avctx, VIDDEC_CODEC_ID, 0,
++        int ret;
++        viddec_h264_fill_dims(avctx, ctx);
++        ret = viddec_create(&ctx->be, avctx, VIDDEC_CODEC_ID, 0,
+                                 ctx->config, ctx->config_size);
+         if (ret < 0) {
+             av_freep(&ctx->config);
+@@ -244,6 +248,26 @@
+     return ret;
+ }
+ 
++/* The demuxer may open the decoder before it knows the picture size (it stops
++ * probing when too much audio precedes the first picture). The service needs
++ * the size at creation, so take it from the SPS of the config. */
++static void viddec_h264_fill_dims(AVCodecContext *avctx, const ViddecH264Context *ctx)
++{
++    const uint8_t *sps, *pps;
++    size_t sps_len, pps_len;
++    int cw, ch, vw, vh;
++
++    if ((avctx->coded_width > 0 || avctx->width > 0) &&
++        (avctx->coded_height > 0 || avctx->height > 0))
++        return;
++    if (viddec_h264_extract_sps_pps(ctx->config, ctx->config_size,
++                                    &sps, &sps_len, &pps, &pps_len) < 0 ||
++        viddec_h264_sps_dims(sps, sps_len, &cw, &ch, &vw, &vh) < 0)
++        return;
++    av_log(avctx, AV_LOG_INFO, "viddec_h264: size unknown, using SPS %dx%d\n", cw, ch);
++    ff_set_dimensions(avctx, cw, ch);
++}
++
+ static int viddec_h264_check_reconfig(AVCodecContext *avctx, ViddecH264Context *ctx,
+                                       const uint8_t *annexb, size_t size)
+ {
+@@ -472,6 +496,7 @@
+                     ctx->is_avcc = 1;
+                 }
+ #ifdef __SWITCH2__
++                viddec_h264_fill_dims(avctx, ctx);
+                 ret = viddec_create(&ctx->be, avctx, VIDDEC_CODEC_ID, 0,
+                                     ctx->config, ctx->config_size);
+                 if (ret < 0) {
