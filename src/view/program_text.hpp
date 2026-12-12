@@ -25,6 +25,9 @@ std::string programDate(const api::Program& program);
 // 録画したチャンネル。"Ch: 111 局名"。分からなければ空
 std::string recordedChannelText(const api::RecordedProgram& recorded);
 
+// 再生位置や長さ (秒)。"5:03" か "1:02:03" の形にする
+std::string formatPosition(double seconds);
+
 // 改行を空白に置き換え、1 行で出せるようにする
 std::string singleLine(std::string text);
 

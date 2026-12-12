@@ -44,7 +44,6 @@ LoadingOverlay::LoadingOverlay()
     hint_->setFontSize(20);
     hint_->setTextColor(nvgRGB(200, 200, 200));
     hint_->setMarginTop(24);
-    hint_->setText(brls::Hint::getKeyIcon(brls::BUTTON_B, true) + " " + "komono/player/back"_i18n);
     addView(hint_);
 }
 
@@ -62,8 +61,13 @@ void LoadingOverlay::showLoading(const std::string& text)
     setVisibility(brls::Visibility::VISIBLE);
 }
 
-void LoadingOverlay::showError(const std::string& text)
+void LoadingOverlay::showError(const std::string& text, const std::string& retryLabel)
 {
+    const auto hint = [](brls::ControllerButton button, const std::string& label) {
+        return brls::Hint::getKeyIcon(button, true) + " " + label;
+    };
+    const std::string back = hint(brls::BUTTON_B, "komono/player/back"_i18n);
+    hint_->setText(retryLabel.empty() ? back : hint(brls::BUTTON_A, retryLabel) + "    " + back);
     message_->setText(text);
     spinner_->setVisibility(brls::Visibility::GONE);
     hint_->setVisibility(brls::Visibility::VISIBLE);

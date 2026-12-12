@@ -5,6 +5,7 @@
 #include "api/konomitv_client.hpp"
 #include "config/settings.hpp"
 #include "view/api_error_text.hpp"
+#include "view/video_player_activity.hpp"
 #include "view/video_row.hpp"
 #include "view/video_thumbnails.hpp"
 
@@ -216,7 +217,12 @@ void VideoListTab::play(size_t index)
 {
     const api::RecordedProgram& recorded = entries_[index].recorded;
     if (!recorded.isPlayable())
+    {
         brls::Application::notify("komono/videos/cannot_play"_i18n);
+        return;
+    }
+    brls::Application::pushActivity(
+        new VideoPlayerActivity(serverUrl_, recorded, SettingsStore::shared().get().videoQuality));
 }
 
 }  // namespace komono

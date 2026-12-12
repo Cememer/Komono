@@ -20,7 +20,8 @@ class LoadingOverlay : public brls::Box
     void setTitle(const std::string& title);
 
     void showLoading(const std::string& text);
-    void showError(const std::string& text);
+    // retryLabel を渡すと、「B 戻る」の前に「A (retryLabel)」の案内も出す
+    void showError(const std::string& text, const std::string& retryLabel = "");
     void hide();
 
   private:

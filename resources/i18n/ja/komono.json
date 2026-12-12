@@ -22,6 +22,18 @@
     },
     "connecting": "サーバーに接続しています…",
     "buffering": "映像を読み込んでいます…",
+    "video": {
+      "ended": "再生が終わりました",
+      "preparing": "映像を準備しています…",
+      "resumed": "続きから再生します",
+      "pause": "一時停止",
+      "resume": "再開",
+      "seek": "-10秒 / +30秒",
+      "seek_minute": "-1分 / +1分",
+      "restart": "最初から",
+      "retry": "もう一度",
+      "info": "番組情報・画質"
+    },
     "info": {
       "following": "次の番組",
       "quality": "画質",

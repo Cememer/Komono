@@ -60,6 +60,14 @@ std::string recordedChannelText(const api::RecordedProgram& recorded)
     return fmt::format("Ch: {} {}", recorded.channelNumber, recorded.channelName);
 }
 
+std::string formatPosition(double seconds)
+{
+    const auto total = static_cast<long long>(std::max(0.0, seconds));
+    if (total >= 3600)
+        return fmt::format("{}:{:02}:{:02}", total / 3600, total / 60 % 60, total % 60);
+    return fmt::format("{}:{:02}", total / 60, total % 60);
+}
+
 std::string singleLine(std::string text)
 {
     std::replace(text.begin(), text.end(), '\r', ' ');

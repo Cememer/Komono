@@ -22,6 +22,18 @@
     },
     "connecting": "Connecting to the server…",
     "buffering": "Loading the video…",
+    "video": {
+      "ended": "Playback has finished",
+      "preparing": "Preparing the video…",
+      "resumed": "Resuming where you left off",
+      "pause": "Pause",
+      "resume": "Resume",
+      "seek": "-10s / +30s",
+      "seek_minute": "-1m / +1m",
+      "restart": "From the start",
+      "retry": "Retry",
+      "info": "Info & quality"
+    },
     "info": {
       "following": "Up next",
       "quality": "Quality",
