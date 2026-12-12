@@ -9,7 +9,7 @@ namespace komono
 // 再生の統計情報。HW デコードが効いているか、無線 LAN で受信が間に合っているかを見る
 struct PlayerStats
 {
-    std::string hwdec;          // 使っている HW デコードの方式。"no" や空ならソフトウェアデコード
+    std::string hwdec;          // mpv が使っている HW デコードの方式。"no" や空なら使っていない
     std::string decoder;        // 使っている FFmpeg のデコーダー (例: h264、h264_viddec)
     std::string videoCodec;     // 映像のコーデック
     long long width  = 0;       // 映像の幅
@@ -31,6 +31,21 @@ struct PlayerStats
     std::string presentInterval; // 画面に出す間隔 (例: 1/60)。分からない機種では空
     std::vector<double> cpuUsage; // コアごとの CPU の使用率 (0〜1)。測れなかったコアは負の値。PC 版は空
 };
+
+// デコードの方法
+enum class DecodeMethod
+{
+    Software,
+    MpvHwdec,         // mpv の hwdec を使う (nvtegra-copy など)
+    HardwareDecoder,  // FFmpeg のデコーダー自体が HW を使う (Switch 2 の h264_viddec)。mpv の hwdec は "no" になる
+};
+
+inline DecodeMethod decodeMethod(const PlayerStats& stats)
+{
+    if (!stats.hwdec.empty() && stats.hwdec != "no")
+        return DecodeMethod::MpvHwdec;
+    return stats.decoder.find("_viddec") != std::string::npos ? DecodeMethod::HardwareDecoder : DecodeMethod::Software;
+}
 
 // CPU の使用率を、コアの順に "95/90/88" (%) の形にする。測れなかったコアは "-"
 inline std::string cpuUsageText(const std::vector<double>& usage)

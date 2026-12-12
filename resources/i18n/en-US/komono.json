@@ -42,6 +42,7 @@
     "quality_original": "As broadcast (no conversion)",
     "stats_decoder": "Decoder",
     "stats_sw": "Software",
+    "stats_hw": "Hardware",
     "stats_video": "Video",
     "stats_deinterlace": "deinterlaced",
     "stats_drops": "Dropped frames (display / decoder)",

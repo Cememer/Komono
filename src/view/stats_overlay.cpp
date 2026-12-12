@@ -25,13 +25,32 @@ std::string playerStateText(PlayerState state)
     return {};
 }
 
+namespace
+{
+
+std::string decodeMethodText(const PlayerStats& stats)
+{
+    switch (decodeMethod(stats))
+    {
+        case DecodeMethod::Software:
+            return "komono/player/stats_sw"_i18n;
+        case DecodeMethod::MpvHwdec:
+            return stats.hwdec;
+        case DecodeMethod::HardwareDecoder:
+            return "komono/player/stats_hw"_i18n;
+    }
+    return {};
+}
+
+}  // namespace
+
 std::string playbackStatsText(PlayerState state, const std::string& errorMessage, const PlayerStats& s)
 {
     std::string text = playerStateText(state);
     if (state == PlayerState::Error && !errorMessage.empty())
         text += fmt::format(" ({})", errorMessage);
 
-    std::string decoder = (s.hwdec.empty() || s.hwdec == "no") ? "komono/player/stats_sw"_i18n : s.hwdec;
+    std::string decoder = decodeMethodText(s);
     if (!s.decoder.empty())
         decoder += fmt::format(" ({})", s.decoder);
     text += fmt::format("\n{}: {}", "komono/player/stats_decoder"_i18n, decoder);
