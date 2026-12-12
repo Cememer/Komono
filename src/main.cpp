@@ -5,6 +5,7 @@
 #include "config/launch_options.hpp"
 #include "config/settings.hpp"
 #include "net/http_client.hpp"
+#include "platform/display.hpp"
 #include "platform/env_file.hpp"
 #include "platform/platform.hpp"
 #include "view/channel_list_tab.hpp"
@@ -45,6 +46,7 @@ int main(int argc, char* argv[])
 
     brls::Application::createWindow("komono/app/title"_i18n);
     brls::Application::getPlatform()->setThemeVariant(brls::ThemeVariant::DARK);
+    komono::platform::configureDisplay();
 
     // + ボタンでアプリを終了できるようにする
     brls::Application::setGlobalQuit(true);
