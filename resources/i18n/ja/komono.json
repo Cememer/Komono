@@ -6,6 +6,7 @@
     "test_play": "テスト再生",
     "tabs": {
       "live": "テレビを見る",
+      "videos": "ビデオを見る",
       "settings": "設定"
     }
   },
@@ -53,6 +54,14 @@
       "BS4K": "BS4K"
     }
   },
+  "videos": {
+    "loading": "録画を読み込んでいます…",
+    "empty": "録画がありません",
+    "minutes": "{}分",
+    "recording": "【録画中】",
+    "unavailable": "【再生できません】",
+    "cannot_play": "この録画は再生できません"
+  },
   "settings": {
     "header_server": "サーバー",
     "server_url": "サーバーの URL",
@@ -64,7 +73,8 @@
     "checking": "確かめています…",
     "check_ok": "{} チャンネルを取得しました",
     "header_playback": "再生",
-    "default_quality": "既定の画質"
+    "default_quality": "テレビの画質",
+    "video_quality": "ビデオの画質"
   },
   "api_error": {
     "network": "サーバーに繋がりません",

@@ -9,7 +9,8 @@ namespace komono
 struct Settings
 {
     std::string serverUrl;       // api::normalizeServerUrl() で整えたもの。未設定なら空
-    std::string defaultQuality;  // 再生に使う画質 (KonomiTV の画質名)
+    std::string defaultQuality;  // テレビの再生に使う画質 (KonomiTV の画質名)
+    std::string videoQuality;    // ビデオ (録画) の再生に使う画質。original は選べない
 };
 
 // アプリ全体で共有する設定を持つ。UI のスレッドからだけ使う。

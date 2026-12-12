@@ -2,12 +2,12 @@
 
 #include <borealis/core/logger.hpp>
 
-#include <cstdio>
 #include <fstream>
 #include <nlohmann/json.hpp>
 
 #include "api/quality.hpp"
 #include "api/server_url.hpp"
+#include "platform/atomic_file.hpp"
 #include "platform/platform.hpp"
 
 namespace komono
@@ -25,7 +25,7 @@ std::string settingsPath()
 
 Settings defaultSettings()
 {
-    return Settings{"", api::DEFAULT_QUALITY};
+    return Settings{"", api::DEFAULT_QUALITY, api::DEFAULT_QUALITY};
 }
 
 }  // namespace
@@ -57,6 +57,10 @@ void SettingsStore::load()
         const std::string quality = root.value("default_quality", "");
         if (api::isLiveQuality(quality))
             settings_.defaultQuality = quality;
+
+        const std::string videoQuality = root.value("video_quality", "");
+        if (api::isVideoQuality(videoQuality))
+            settings_.videoQuality = videoQuality;
     }
     catch (const json::exception& e)
     {
@@ -69,32 +73,12 @@ bool SettingsStore::update(const Settings& settings)
 {
     settings_ = settings;
 
-    platform::ensureDataDir();
     const json root = {
         {"server_url", settings_.serverUrl},
         {"default_quality", settings_.defaultQuality},
+        {"video_quality", settings_.videoQuality},
     };
-
-    // 書き込みの途中で止まっても壊れないよう、一時ファイルに書いてから置き換える。
-    // Switch の SD カード (FAT) では既存のファイルへ rename できないため、先に消す
-    const std::string path    = settingsPath();
-    const std::string tmpPath = path + ".tmp";
-    {
-        std::ofstream file(tmpPath, std::ios::trunc);
-        file << root.dump(2) << '\n';
-        if (!file)
-        {
-            brls::Logger::error("settings: failed to write {}", tmpPath);
-            return false;
-        }
-    }
-    std::remove(path.c_str());
-    if (std::rename(tmpPath.c_str(), path.c_str()) != 0)
-    {
-        brls::Logger::error("settings: failed to rename {} to {}", tmpPath, path);
-        return false;
-    }
-    return true;
+    return platform::replaceFile(settingsPath(), root.dump(2) + "\n");
 }
 
 }  // namespace komono

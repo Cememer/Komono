@@ -6,6 +6,7 @@
     "test_play": "Test playback",
     "tabs": {
       "live": "Watch TV",
+      "videos": "Watch videos",
       "settings": "Settings"
     }
   },
@@ -53,6 +54,14 @@
       "BS4K": "BS4K"
     }
   },
+  "videos": {
+    "loading": "Loading recordings…",
+    "empty": "No recordings",
+    "minutes": "{} min",
+    "recording": "[Recording]",
+    "unavailable": "[Unavailable]",
+    "cannot_play": "This recording cannot be played"
+  },
   "settings": {
     "header_server": "Server",
     "server_url": "Server URL",
@@ -64,7 +73,8 @@
     "checking": "Checking…",
     "check_ok": "Got {} channels",
     "header_playback": "Playback",
-    "default_quality": "Default quality"
+    "default_quality": "TV quality",
+    "video_quality": "Video quality"
   },
   "api_error": {
     "network": "Cannot connect to the server",

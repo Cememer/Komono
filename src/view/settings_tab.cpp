@@ -19,6 +19,20 @@ namespace
 // URL は長いので、Switch のキーボードで打てる長さに余裕を持たせる
 constexpr int SERVER_URL_MAX_LENGTH = 256;
 
+// 画質の欄。選んだ画質を、設定の field に保存する。qualities は消えないものを渡す
+void initQualityCell(brls::SelectorCell* cell, const std::string& title, const std::vector<std::string>& qualities,
+                     std::string Settings::*field)
+{
+    const auto current = std::find(qualities.begin(), qualities.end(), SettingsStore::shared().get().*field);
+    const int selected = current == qualities.end() ? 0 : static_cast<int>(current - qualities.begin());
+    cell->init(title, qualities, selected, [&qualities, field](int index) {
+        Settings settings = SettingsStore::shared().get();
+        settings.*field   = qualities.at(index);
+        if (!SettingsStore::shared().update(settings))
+            brls::Application::notify("komono/settings/save_failed"_i18n);
+    });
+}
+
 }  // namespace
 
 SettingsTab::SettingsTab()
@@ -36,15 +50,9 @@ SettingsTab::SettingsTab()
         return true;
     });
 
-    const auto& qualities = api::liveQualities();
-    const auto current    = std::find(qualities.begin(), qualities.end(), SettingsStore::shared().get().defaultQuality);
-    const int selected    = current == qualities.end() ? 0 : static_cast<int>(current - qualities.begin());
-    qualityCell_->init("komono/settings/default_quality"_i18n, qualities, selected, [](int index) {
-        Settings settings       = SettingsStore::shared().get();
-        settings.defaultQuality = api::liveQualities().at(index);
-        if (!SettingsStore::shared().update(settings))
-            brls::Application::notify("komono/settings/save_failed"_i18n);
-    });
+    initQualityCell(qualityCell_, "komono/settings/default_quality"_i18n, api::liveQualities(), &Settings::defaultQuality);
+    initQualityCell(videoQualityCell_, "komono/settings/video_quality"_i18n, api::videoQualities(),
+                    &Settings::videoQuality);
 }
 
 brls::View* SettingsTab::create()
