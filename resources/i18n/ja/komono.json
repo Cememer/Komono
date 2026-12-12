@@ -90,7 +90,9 @@
     "default_quality": "テレビの画質",
     "video_quality": "ビデオの画質",
     "header_developer": "開発用設定",
-    "stats_csv": "再生の統計を CSV ファイルに記録する"
+    "stats_csv": "再生の統計を CSV ファイルに記録する",
+    "debug_server": "デバッグ用のポートを開く",
+    "debug_server_started": "デバッグ用のポート: {}"
   },
   "api_error": {
     "network": "サーバーに繋がりません",

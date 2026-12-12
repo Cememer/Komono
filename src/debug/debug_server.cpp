@@ -1,11 +1,15 @@
 #include "debug/debug_server.hpp"
 
+#include <chrono>
+#include <condition_variable>
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
+#include <mutex>
 
 #include <borealis.hpp>
 
+#include "debug/log_buffer.hpp"
 #include "debug/routes.hpp"
 #include "platform/display.hpp"
 #include "platform/platform.hpp"
@@ -16,7 +20,24 @@ namespace komono::debug
 namespace
 {
 
+constexpr uint16_t DEFAULT_PORT = 8321;  // tools/komono_debug.py の既定と揃える
+
 constexpr auto MAIN_THREAD_TIMEOUT = std::chrono::seconds(5);
+constexpr auto STOP_CHECK_INTERVAL = std::chrono::milliseconds(50);
+
+uint16_t portFromEnv()
+{
+    const char* value = std::getenv("KOMONO_DEBUG_PORT");
+    if (!value)
+        return DEFAULT_PORT;
+    const int port = std::atoi(value);
+    if (port <= 0 || port > 65535)
+    {
+        brls::Logger::warning("debug: invalid KOMONO_DEBUG_PORT: {}", value);
+        return DEFAULT_PORT;
+    }
+    return static_cast<uint16_t>(port);
+}
 
 HttpResponse getStatus(const HttpRequest&)
 {
@@ -38,8 +59,40 @@ HttpResponse setDisplay(const HttpRequest& request)
     return getStatus(request);
 }
 
+}  // namespace
+
+DebugServer& DebugServer::shared()
+{
+    static DebugServer server;
+    return server;
+}
+
+void DebugServer::start()
+{
+    if (server_)
+        return;
+
+    addRoute("GET", "/status", getStatus);
+    addRoute("POST", "/display", setDisplay);
+
+    port_     = portFromEnv();
+    stopping_ = false;
+    server_   = std::make_unique<HttpServer>(port_, [this](const HttpRequest& request) { return handle(request); });
+}
+
+void DebugServer::stop()
+{
+    stopping_ = true;
+    server_.reset();
+}
+
+std::string DebugServer::url() const
+{
+    return fmt::format("http://{}:{}/status", brls::Application::getPlatform()->getIpAddress(), port_);
+}
+
 // メインスレッドで処理して、終わるまで待つ。画面や mpv はメインスレッドからしか触れないため
-HttpResponse dispatchOnMainThread(const HttpRequest& request)
+HttpResponse DebugServer::dispatchOnMainThread(const HttpRequest& request)
 {
     struct Result
     {
@@ -66,36 +119,15 @@ HttpResponse dispatchOnMainThread(const HttpRequest& request)
         result->ready.notify_all();
     });
 
+    // stop() はメインスレッドでこのスレッドの終わりを待つので、止めるよう頼まれたら処理を待たずに戻る
+    const auto deadline = std::chrono::steady_clock::now() + MAIN_THREAD_TIMEOUT;
     std::unique_lock<std::mutex> lock(result->mutex);
-    if (!result->ready.wait_for(lock, MAIN_THREAD_TIMEOUT, [&] { return result->done; }))
-        return errorResponse(503, "the main thread did not respond");
-    return result->response;
-}
-
-}  // namespace
-
-std::unique_ptr<DebugServer> DebugServer::createFromEnv()
-{
-    const char* value = std::getenv("KOMONO_DEBUG_PORT");
-    if (!value)
-        return nullptr;
-    const int port = std::atoi(value);
-    if (port <= 0 || port > 65535)
+    while (!result->ready.wait_for(lock, STOP_CHECK_INTERVAL, [&] { return result->done; }))
     {
-        brls::Logger::warning("debug: invalid KOMONO_DEBUG_PORT: {}", value);
-        return nullptr;
+        if (stopping_ || std::chrono::steady_clock::now() >= deadline)
+            return errorResponse(503, "the main thread did not respond");
     }
-    return std::make_unique<DebugServer>(static_cast<uint16_t>(port));
-}
-
-DebugServer::DebugServer(uint16_t port)
-    : port_(port)
-    , log_(LogBuffer::start())
-    , server_(port, [this](const HttpRequest& request) { return handle(request); })
-{
-    // 受け口の登録は、メインループが回り始めてから (dispatchOnMainThread) しか読まれない
-    addRoute("GET", "/status", getStatus);
-    addRoute("POST", "/display", setDisplay);
+    return result->response;
 }
 
 HttpResponse DebugServer::handle(const HttpRequest& request)
@@ -110,7 +142,8 @@ HttpResponse DebugServer::handle(const HttpRequest& request)
         if (request.method == "POST")
             brls::Logger::setLogLevel(request.param("level") == "debug" ? brls::LogLevel::LOG_DEBUG
                                                                         : brls::LogLevel::LOG_INFO);
-        return {200, "text/plain", log_.textSince(std::strtoull(request.param("since", "0").c_str(), nullptr, 10))};
+        return {200, "text/plain",
+                LogBuffer::shared().textSince(std::strtoull(request.param("since", "0").c_str(), nullptr, 10))};
     }
     return dispatchOnMainThread(request);
 }

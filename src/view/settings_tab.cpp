@@ -4,6 +4,7 @@
 #include "api/quality.hpp"
 #include "api/server_url.hpp"
 #include "config/settings.hpp"
+#include "debug/debug_server.hpp"
 #include "view/api_error_text.hpp"
 #include "view/quality_menu.hpp"
 
@@ -84,6 +85,19 @@ void SettingsTab::initDeveloperCells()
     // 次に再生画面を開いたときから効く
     statsCsvCell_->init("komono/settings/stats_csv"_i18n, settings.statsCsv,
                         [](bool on) { saveSetting(&Settings::statsCsv, on); });
+
+    debugServerCell_->init("komono/settings/debug_server"_i18n, settings.debugServer, [](bool on) {
+        saveSetting(&Settings::debugServer, on);
+
+        auto& server = debug::DebugServer::shared();
+        if (!on)
+        {
+            server.stop();
+            return;
+        }
+        server.start();
+        brls::Application::notify(brls::getStr("komono/settings/debug_server_started", server.url()));
+    });
 }
 
 void SettingsTab::editServerUrl()

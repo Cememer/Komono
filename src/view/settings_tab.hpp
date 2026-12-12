@@ -27,6 +27,7 @@ class SettingsTab : public brls::Box
     BRLS_BIND(brls::DetailCell, qualityCell_, "settings/default_quality");
     BRLS_BIND(brls::DetailCell, videoQualityCell_, "settings/video_quality");
     BRLS_BIND(brls::BooleanCell, statsCsvCell_, "settings/stats_csv");
+    BRLS_BIND(brls::BooleanCell, debugServerCell_, "settings/debug_server");
 
     AliveToken aliveToken_;
     bool checking_ = false;

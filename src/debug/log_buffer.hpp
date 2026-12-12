@@ -12,8 +12,8 @@ namespace komono::debug
 class LogBuffer
 {
   public:
-    // ログを溜め始める。ほかのスレッドがログを出す前に 1 回だけ呼ぶ
-    static LogBuffer& start();
+    // 最初に呼んだときからログを溜める。ほかのスレッドがログを出す前に 1 回呼んでおく
+    static LogBuffer& shared();
 
     // since より後の行を、1 行ずつ "番号 時刻 レベル 本文" の形で返す
     std::string textSince(uint64_t since) const;

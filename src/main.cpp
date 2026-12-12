@@ -1,11 +1,11 @@
 #include <borealis.hpp>
 
 #include <cstdlib>
-#include <memory>
 
 #include "config/launch_options.hpp"
 #include "config/settings.hpp"
 #include "debug/debug_server.hpp"
+#include "debug/log_buffer.hpp"
 #include "net/http_client.hpp"
 #include "platform/display.hpp"
 #include "platform/env_file.hpp"
@@ -28,12 +28,11 @@ int main(int argc, char* argv[])
         brls::Application::enableDebuggingView(true);
     // 通信や mpv の読み込みのスレッドからもログを出すため
     brls::Logger::setThreadSafeLogging(true);
+    // デバッグ用サーバーは設定から途中で動かせるが、ログの購読はほかのスレッドが動く前にしかできない
+    komono::debug::LogBuffer::shared();
 
     // データのディレクトリの env.txt に書いた環境変数を、ウィンドウ (GL) を作る前に設定する
     komono::platform::loadEnvFile(komono::platform::dataDir() + "/env.txt");
-
-    // 実機を PC から調べるためのサーバー。KOMONO_DEBUG_PORT が無ければ動かさない
-    std::unique_ptr<komono::debug::DebugServer> debugServer = komono::debug::DebugServer::createFromEnv();
 
     komono::net::globalInit();
     komono::SettingsStore::shared().load();
@@ -45,6 +44,12 @@ int main(int argc, char* argv[])
         brls::Logger::error("Unable to init Borealis application");
         return EXIT_FAILURE;
     }
+
+    // 実機を PC から調べるためのサーバー。画面を作る途中で止まってもログを読めるように、先に動かす
+    auto& debugServer           = komono::debug::DebugServer::shared();
+    const bool startDebugServer = komono::SettingsStore::shared().get().debugServer;
+    if (startDebugServer)
+        debugServer.start();
 
     brls::Application::registerXMLView("ChannelListTab", komono::ChannelListTab::create);
     brls::Application::registerXMLView("VideoListTab", komono::VideoListTab::create);
@@ -65,14 +70,14 @@ int main(int argc, char* argv[])
         brls::Application::pushActivity(
             new komono::PlayerActivity(komono::PlaybackSource::fromTestUrl(options.testStreamUrl)));
 
-    if (debugServer)
-        brls::Application::notify(fmt::format("Debug: http://{}:{}/status",
-                                              brls::Application::getPlatform()->getIpAddress(), debugServer->port()));
+    // 認証がないので、動いていることを起動のたびに知らせる
+    if (startDebugServer)
+        brls::Application::notify(brls::getStr("komono/settings/debug_server_started", debugServer.url()));
 
     while (brls::Application::mainLoop())
         ;
 
-    debugServer.reset();
+    debugServer.stop();
 
     komono::net::globalCleanup();
     return EXIT_SUCCESS;

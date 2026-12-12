@@ -46,6 +46,9 @@
             <brls:BooleanCell
                 id="settings/stats_csv" />
 
+            <brls:BooleanCell
+                id="settings/debug_server" />
+
         </brls:Box>
 
     </brls:ScrollingFrame>

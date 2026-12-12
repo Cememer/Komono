@@ -1,17 +1,18 @@
 #pragma once
 
+#include <atomic>
 #include <cstdint>
 #include <memory>
 #include <string>
 
 #include "debug/http_server.hpp"
-#include "debug/log_buffer.hpp"
 
 namespace komono::debug
 {
 
 // 実機の状態を、同じ LAN の PC から調べるためのサーバー (使い方は tools/komono_debug.py)。
-// 認証はないので、環境変数 KOMONO_DEBUG_PORT (env.txt に書ける) でポートを指定したときだけ動かす。
+// 認証はないので、設定で選んだときだけ動かす。ポートは環境変数 KOMONO_DEBUG_PORT (env.txt に書ける) で変えられる。
+// メインスレッドから使う。
 //
 //   GET  /status              アプリと画面の状態
 //   GET  /log?since=N         番号 N より後のログ
@@ -21,20 +22,25 @@ namespace komono::debug
 class DebugServer
 {
   public:
-    // KOMONO_DEBUG_PORT が無い、または正しくなければ nullptr
-    static std::unique_ptr<DebugServer> createFromEnv();
+    static DebugServer& shared();
 
-    explicit DebugServer(uint16_t port);
+    // 動いていれば何もしない
+    void start();
+    // サーバーのスレッドが終わるまで待つ。アプリを終了する前に必ず呼ぶ
+    void stop();
 
-    uint16_t port() const { return port_; }
+    // PC から開くアドレス
+    std::string url() const;
 
   private:
-    HttpResponse handle(const HttpRequest& request);
+    DebugServer() = default;
 
-    const uint16_t port_;
-    LogBuffer& log_;
-    // スレッドがほかのメンバーを使うので、最後に作って最初に止める
-    HttpServer server_;
+    HttpResponse handle(const HttpRequest& request);
+    HttpResponse dispatchOnMainThread(const HttpRequest& request);
+
+    uint16_t port_ = 0;
+    std::atomic<bool> stopping_{false};
+    std::unique_ptr<HttpServer> server_;
 };
 
 }  // namespace komono::debug

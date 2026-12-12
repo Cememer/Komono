@@ -13,7 +13,8 @@ struct Settings
     std::string videoQuality;    // ビデオ (録画) の再生に使う画質。original は選べない
 
     // 開発用
-    bool statsCsv = false;  // 再生の統計を playback-stats.csv に残す
+    bool statsCsv    = false;  // 再生の統計を playback-stats.csv に残す
+    bool debugServer = false;  // PC から調べるためのサーバー (debug::DebugServer) を動かす
 };
 
 // アプリ全体で共有する設定を持つ。UI のスレッドからだけ使う。

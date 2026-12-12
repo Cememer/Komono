@@ -90,7 +90,9 @@
     "default_quality": "TV quality",
     "video_quality": "Video quality",
     "header_developer": "Developer settings",
-    "stats_csv": "Record playback stats to a CSV file"
+    "stats_csv": "Record playback stats to a CSV file",
+    "debug_server": "Open the debug port",
+    "debug_server_started": "Debug port: {}"
   },
   "api_error": {
     "network": "Cannot connect to the server",

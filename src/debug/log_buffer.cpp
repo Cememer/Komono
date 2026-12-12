@@ -30,7 +30,7 @@ const char* levelName(brls::LogLevel level)
 
 }  // namespace
 
-LogBuffer& LogBuffer::start()
+LogBuffer& LogBuffer::shared()
 {
     // 終了の途中までほかのスレッドがログを出すので、破棄も購読の解除もしない
     static LogBuffer* buffer = [] {
