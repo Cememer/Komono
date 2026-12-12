@@ -25,9 +25,8 @@ namespace komono
 namespace
 {
 
-constexpr double SEEK_BACK_SEC    = 10;
-constexpr double SEEK_FORWARD_SEC = 30;
-constexpr double SEEK_LONG_SEC    = 60;
+constexpr double SEEK_SHORT_SEC = 10;  // L / R、スティック
+constexpr double SEEK_LONG_SEC  = 30;  // 十字ボタン
 // 最後に押してから移るまでの待ち。離れた位置へ移るとサーバーがエンコードをやり直すので、押した分をまとめる
 constexpr long SEEK_DELAY_MS = 500;
 // 終わりへ移りすぎて、すぐに再生が終わらないようにする
@@ -40,6 +39,13 @@ constexpr int SAVE_TICKS              = 60 * 1000 / TICK_INTERVAL_MS;
 // 始まってすぐの位置は保存せず、終わりの間際まで見たら見終わったことにする
 constexpr double RESUME_MIN_SEC = 30;
 constexpr double RESUME_END_SEC = 60;
+
+// BUTTON_NAV_LEFT / RIGHT は、十字ボタンとスティックのどちらでも届く。
+// dpad (十字ボタンの同じ向き) が押されていれば十字ボタンとみなし、移る秒数を決める
+double navSeekSeconds(brls::ControllerButton dpad)
+{
+    return brls::Application::getControllerState().buttons[dpad] ? SEEK_LONG_SEC : SEEK_SHORT_SEC;
+}
 
 void disableScreenDimming(bool disable)
 {
@@ -84,9 +90,8 @@ brls::View* VideoPlayerActivity::createContentView()
 
     root->addView(monitor_->createOverlay());
 
-    info_ = new PlayerInfoPanel(api::videoQualities());
+    info_ = new PlayerInfoPanel();
     info_->setRecorded(recorded_);
-    info_->setOnQualityChange([this](const std::string& quality) { changeQuality(quality); });
     info_->setOnClose([this] { closeInfo(); });
     root->addView(info_);
 
@@ -148,12 +153,12 @@ void VideoPlayerActivity::registerActions()
             true, repeat);
     };
     add(brls::BUTTON_A, false, [this] { togglePause(); });
-    add(brls::BUTTON_X, false, [this] { seekTo(0); });
+    add(brls::BUTTON_X, false, [this] { openQualityMenu(); });
     add(brls::BUTTON_START, false, [this] { openInfo(); });
-    add(brls::BUTTON_NAV_LEFT, true, [this] { seekBy(-SEEK_BACK_SEC); });
-    add(brls::BUTTON_NAV_RIGHT, true, [this] { seekBy(SEEK_FORWARD_SEC); });
-    add(brls::BUTTON_LB, true, [this] { seekBy(-SEEK_LONG_SEC); });
-    add(brls::BUTTON_RB, true, [this] { seekBy(SEEK_LONG_SEC); });
+    add(brls::BUTTON_NAV_LEFT, true, [this] { seekBy(-navSeekSeconds(brls::BUTTON_LEFT)); });
+    add(brls::BUTTON_NAV_RIGHT, true, [this] { seekBy(navSeekSeconds(brls::BUTTON_RIGHT)); });
+    add(brls::BUTTON_LB, true, [this] { seekBy(-SEEK_SHORT_SEC); });
+    add(brls::BUTTON_RB, true, [this] { seekBy(SEEK_SHORT_SEC); });
 }
 
 void VideoPlayerActivity::openSession(double position)
@@ -277,6 +282,23 @@ void VideoPlayerActivity::cancelSeekDelay()
     seekDelay_ = 0;
 }
 
+void VideoPlayerActivity::openQualityMenu()
+{
+    const std::vector<std::string>& qualities = api::videoQualities();
+    const auto it                             = std::find(qualities.begin(), qualities.end(), quality_);
+    const int selected = it == qualities.end() ? 0 : static_cast<int>(it - qualities.begin());
+
+    // 選んだ時点では選択肢の画面がまだ開いているので、閉じてから切り替える
+    auto* dropdown = new brls::Dropdown(
+        "komono/player/info/quality"_i18n, qualities, [](int) {}, selected,
+        [this](int index) {
+            const std::vector<std::string>& qualities = api::videoQualities();
+            if (index >= 0 && static_cast<size_t>(index) < qualities.size())
+                changeQuality(qualities[index]);
+        });
+    brls::Application::pushActivity(new brls::Activity(dropdown));
+}
+
 void VideoPlayerActivity::changeQuality(const std::string& quality)
 {
     if (quality == quality_)
@@ -285,7 +307,6 @@ void VideoPlayerActivity::changeQuality(const std::string& quality)
     brls::Logger::info("video: change quality to {}", quality);
     const double current = position();
     quality_             = quality;
-    closeInfo();
     openSession(current);
 }
 
@@ -318,7 +339,6 @@ void VideoPlayerActivity::savePosition()
 
 void VideoPlayerActivity::openInfo()
 {
-    info_->setQuality(quality_);
     info_->open();
 }
 

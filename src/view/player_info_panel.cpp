@@ -78,6 +78,34 @@ PlayerInfoPanel::PlayerInfoPanel(const std::vector<std::string>& qualities)
     spacer->setGrow(1.0f);
     addView(spacer);
 
+    if (qualities_.empty())
+    {
+        // フォーカスを置ける欄が無いので、B と + を受けられるようにこの欄自身に置く
+        setFocusable(true);
+        setHideHighlight(true);
+    }
+    else
+    {
+        addQualityCell();
+    }
+
+    auto* hint = makeLabel(18, SUB_COLOR);
+    hint->setMarginTop(16);
+    hint->setText(fmt::format("{} {}", brls::Hint::getKeyIcon(brls::BUTTON_B, true), "komono/player/info/close"_i18n));
+    addView(hint);
+
+    const auto closeAction = [this](brls::View*) {
+        close();
+        if (onClose_)
+            onClose_();
+        return true;
+    };
+    registerAction("komono/player/info/close"_i18n, brls::BUTTON_B, closeAction);
+    registerAction("komono/player/info/close"_i18n, brls::BUTTON_START, closeAction);
+}
+
+void PlayerInfoPanel::addQualityCell()
+{
     qualityCell_ = new brls::SelectorCell();
     // 選んだ時点では選択肢の画面がまだ開いていて、閉じるときにフォーカスをこの欄へ戻す。
     // 知らせた先で欄を閉じて映像にフォーカスを移せるよう、画面が閉じてから知らせる
@@ -93,20 +121,6 @@ PlayerInfoPanel::PlayerInfoPanel(const std::vector<std::string>& qualities)
                 onQualityChange_(quality);
         });
     addView(qualityCell_);
-
-    auto* hint = makeLabel(18, SUB_COLOR);
-    hint->setMarginTop(16);
-    hint->setText(fmt::format("{} {}", brls::Hint::getKeyIcon(brls::BUTTON_B, true), "komono/player/info/close"_i18n));
-    addView(hint);
-
-    const auto closeAction = [this](brls::View*) {
-        close();
-        if (onClose_)
-            onClose_();
-        return true;
-    };
-    registerAction("komono/player/info/close"_i18n, brls::BUTTON_B, closeAction);
-    registerAction("komono/player/info/close"_i18n, brls::BUTTON_START, closeAction);
 }
 
 void PlayerInfoPanel::setChannel(const api::Channel& channel)
@@ -154,7 +168,7 @@ void PlayerInfoPanel::setRecorded(const api::RecordedProgram& recorded)
 void PlayerInfoPanel::setQuality(const std::string& quality)
 {
     const auto it = std::find(qualities_.begin(), qualities_.end(), quality);
-    if (it != qualities_.end())
+    if (qualityCell_ && it != qualities_.end())
         qualityCell_->setSelection(static_cast<int>(it - qualities_.begin()), true);
 }
 
@@ -171,7 +185,7 @@ void PlayerInfoPanel::setOnClose(std::function<void()> handler)
 void PlayerInfoPanel::open()
 {
     setVisibility(brls::Visibility::VISIBLE);
-    brls::Application::giveFocus(qualityCell_);
+    brls::Application::giveFocus(qualityCell_ ? static_cast<brls::View*>(qualityCell_) : this);
 }
 
 void PlayerInfoPanel::close()

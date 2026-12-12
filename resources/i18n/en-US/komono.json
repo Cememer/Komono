@@ -28,11 +28,11 @@
       "resumed": "Resuming where you left off",
       "pause": "Pause",
       "resume": "Resume",
-      "seek": "-10s / +30s",
-      "seek_minute": "-1m / +1m",
+      "seek_short": "-10s / +10s",
+      "seek_long": "-30s / +30s",
       "restart": "From the start",
       "retry": "Retry",
-      "info": "Info & quality"
+      "info": "Program info"
     },
     "info": {
       "following": "Up next",

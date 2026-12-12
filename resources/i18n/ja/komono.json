@@ -28,11 +28,11 @@
       "resumed": "続きから再生します",
       "pause": "一時停止",
       "resume": "再開",
-      "seek": "-10秒 / +30秒",
-      "seek_minute": "-1分 / +1分",
+      "seek_short": "-10秒 / +10秒",
+      "seek_long": "-30秒 / +30秒",
       "restart": "最初から",
       "retry": "もう一度",
-      "info": "番組情報・画質"
+      "info": "番組情報"
     },
     "info": {
       "following": "次の番組",

@@ -21,8 +21,8 @@ class VideoSession;
 class VideoView;
 
 // 録画を全画面で再生する画面。前に途中まで見た録画は、続きから始める。
-//   A: 一時停止・再開 / 左右: 10 秒戻る・30 秒進む / L・R: 1 分戻る・進む / X: 最初から
-//   +: 番組情報と画質の切り替え / Y: 統計の表示を切り替える / B: 戻る
+//   A: 一時停止・再開 / L・R とスティックの左右: 10 秒戻る・進む / 十字ボタンの左右: 30 秒戻る・進む
+//   X: 画質を選ぶ / +: 番組情報 / Y: 統計の表示を切り替える / B: 戻る
 class VideoPlayerActivity : public brls::Activity
 {
   public:
@@ -47,6 +47,7 @@ class VideoPlayerActivity : public brls::Activity
     void seekTo(double position);
     void commitSeek();
     void cancelSeekDelay();
+    void openQualityMenu();
     void changeQuality(const std::string& quality);
 
     // 録画の先頭からの再生位置 (秒)。移る途中なら移る先
