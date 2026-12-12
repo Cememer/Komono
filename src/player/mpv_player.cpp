@@ -169,10 +169,14 @@ void MpvPlayer::loadSegments(std::vector<std::string> urls)
 {
     if (!mpv_ || urls.empty())
         return;
-    // 10 秒戻る・30 秒進むのを、なるべく読み込み直さずに済ませるため、ライブ配信より多く溜める
+    // 10 秒や 30 秒の移動を、なるべく読み込み直さずに済ませるため、ライブ配信より多く溜める
     // (1080p で 10 秒は約 13 MB、30 秒は約 40 MB)
     mpv_set_property_string(mpv_, "demuxer-max-bytes", "56MiB");
-    mpv_set_property_string(mpv_, "demuxer-max-back-bytes", "24MiB");
+    mpv_set_property_string(mpv_, "demuxer-max-back-bytes", "48MiB");
+    // 録画のセグメントは、約 6 秒ぶんの音声をまとめて映像より先に送ってくる。FFmpeg は既定では 7 秒ぶん読むと
+    // 解析を打ち切り、映像の大きさが分からないまま再生を始める。Switch 2 の h264_viddec は大きさが無いと
+    // デコーダーを作れず映像が出ないので、映像に届くまで読ませる (揃えばすぐに終わるので、開始は遅れない)
+    mpv_set_property_string(mpv_, "demuxer-lavf-analyzeduration", "30");
 
     const std::string name = urls.front();
     loadTarget(streams_.segments.add(std::move(urls)), name);
