@@ -25,6 +25,11 @@ std::string caCertsDir();
 // mpv に渡す機種ごとのオプション(HW デコードの方式・対象コーデックなど)
 std::vector<std::pair<std::string, std::string>> mpvOptions();
 
+// 映像を描く前に、前のフレームの GPU の処理が終わるのを毎回待つ必要があるか。
+// Switch 2 の GL (Zink) は、UI が画面の表示より 4 フレームほど先まで進む。映像のテクスチャを更新するときに
+// 溜まった分をまとめて待たされ、映像の間隔が UI の 1 フレームと 7 フレームの繰り返しになって、カクついて見える
+bool needsGpuSyncBeforeVideo();
+
 // OpenGL の関数のアドレスを返す。mpv の描画 API に渡す
 void* getGLProcAddress(const char* name);
 

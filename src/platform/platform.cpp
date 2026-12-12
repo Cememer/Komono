@@ -117,6 +117,15 @@ std::vector<std::pair<std::string, std::string>> mpvOptions()
 
 #endif
 
+bool needsGpuSyncBeforeVideo()
+{
+#ifdef __SWITCH2__
+    return true;
+#else
+    return false;
+#endif
+}
+
 void ensureDataDir()
 {
     // 既にあれば失敗するだけなので、結果は見ない

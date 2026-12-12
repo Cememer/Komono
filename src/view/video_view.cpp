@@ -16,6 +16,7 @@
 
 #include "view/video_view.hpp"
 
+#include "platform/platform.hpp"
 #include "player/mpv_player.hpp"
 
 namespace komono
@@ -113,6 +114,8 @@ void VideoView::draw(NVGcontext* vg, float x, float y, float width, float height
     {
         GLStateGuard guard;
         const bool resized = ensureFramebuffer(vg, pixelWidth, pixelHeight);
+        if (platform::needsGpuSyncBeforeVideo())
+            glFinish();
         player_.render(fbo_, pixelWidth, pixelHeight, resized);
     }
 

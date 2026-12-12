@@ -18,8 +18,7 @@ void configureDisplay()
 {
     const char* vrr = std::getenv("KOMONO_VRR");
     // 画面の更新に合わせて描く (手持ちの 120Hz の画面では 120fps、60Hz の TV では 60fps)。
-    // 既定 (1/60 秒ごと) のままだと、30fps の映像で新しいフレームを描くたびに mpv の描画が GPU を
-    // 20〜60ms 待って止まり、UI のフレームが遅れて映像がカクつく
+    // 120Hz なら、30fps や 59.94fps の映像を出す時刻を、既定 (1/60 秒ごと) より細かく選べる
     unsigned at120 = 120, at60 = 60;
     if (const char* value = std::getenv("KOMONO_FPS"))
         std::sscanf(value, "%u,%u", &at120, &at60);
