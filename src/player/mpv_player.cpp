@@ -247,8 +247,18 @@ bool MpvPlayer::render(unsigned int fbo, int width, int height, bool force)
     if (updatePending_.exchange(false))
         hasFrame = (mpv_render_context_update(render_) & MPV_RENDER_UPDATE_FRAME) != 0;
     frames_.onRender(hasFrame);
+
+    const auto start = std::chrono::steady_clock::now();
+    FrameRecord record;
+    record.timeUs   = std::chrono::duration_cast<std::chrono::microseconds>(start.time_since_epoch()).count();
+    record.newFrame = hasFrame;
     if (!hasFrame && !force)
+    {
+        trace_.add(record);
         return false;
+    }
+    if (hasFrame)
+        readTarget(record);
 
     // FBO のテクスチャは nanovg が GL の向きのまま読むので、上下は反転しない
     mpv_opengl_fbo target{static_cast<int>(fbo), width, height, 0};
@@ -256,11 +266,37 @@ bool MpvPlayer::render(unsigned int fbo, int width, int height, bool force)
         {MPV_RENDER_PARAM_OPENGL_FBO, &target},
         {MPV_RENDER_PARAM_INVALID, nullptr},
     };
-    const auto start = std::chrono::steady_clock::now();
     mpv_render_context_render(render_, params);
+    const auto elapsed = std::chrono::steady_clock::now() - start;
     if (hasFrame)
-        frames_.onRenderTime(std::chrono::steady_clock::now() - start);
+        frames_.onRenderTime(elapsed);
+    record.renderUs =
+        static_cast<int32_t>(std::chrono::duration_cast<std::chrono::microseconds>(elapsed).count());
+    trace_.add(record);
     return true;
+}
+
+void MpvPlayer::readTarget(FrameRecord& record) const
+{
+    mpv_render_frame_info info{};
+    if (mpv_render_context_get_info(render_, {MPV_RENDER_PARAM_NEXT_FRAME_INFO, &info}) < 0 || info.target_time <= 0)
+        return;
+    const int64_t now = mpv_get_time_us(mpv_);
+    // mpv 0.37 以降は、説明と違ってナノ秒で入っている
+    const int64_t target  = info.target_time > now * 100 ? info.target_time / 1000 : info.target_time;
+    record.hasTarget      = true;
+    record.targetOffsetUs = static_cast<int32_t>(target - now);
+}
+
+std::string MpvPlayer::setProperty(const std::string& name, const std::string& value)
+{
+    if (!mpv_)
+        return "mpv is not initialized";
+    const int err = mpv_set_property_string(mpv_, name.c_str(), value.c_str());
+    if (err < 0)
+        return mpv_error_string(err);
+    brls::Logger::info("mpv property {}={}", name, value);
+    return {};
 }
 
 void MpvPlayer::setState(PlayerState state)

@@ -3,6 +3,7 @@
 #include <fmt/format.h>
 
 #include "api/konomitv_client.hpp"
+#include "debug/player_routes.hpp"
 #include "net/event_source.hpp"
 #include "platform/cpu_monitor.hpp"
 #include "platform/display.hpp"
@@ -64,8 +65,9 @@ PlayerActivity::PlayerActivity(PlaybackSource source)
     , player_(std::make_unique<MpvPlayer>())
 {
     platform::ensureDataDir();
-    recorder_   = std::make_unique<StatsRecorder>(platform::dataDir() + "/playback-stats.csv");
-    cpuMonitor_ = std::make_unique<platform::CpuMonitor>();
+    recorder_    = std::make_unique<StatsRecorder>(platform::dataDir() + "/playback-stats.csv");
+    cpuMonitor_  = std::make_unique<platform::CpuMonitor>();
+    debugRoutes_ = std::make_unique<debug::PlayerRoutes>(*player_, [this] { return lastStats_; });
 }
 
 PlayerActivity::~PlayerActivity()
@@ -411,6 +413,7 @@ void PlayerActivity::updateStats()
     stats.cpuUsage        = cpuMonitor_->usage();
     if (player_->state() == PlayerState::Playing)
         recorder_->record(stats);
+    lastStats_ = stats;
 
     if (showStats_)
         stats_->update(player_->state(), player_->errorMessage(), stats);

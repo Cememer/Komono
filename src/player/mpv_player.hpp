@@ -4,9 +4,11 @@
 #include <chrono>
 #include <functional>
 #include <string>
+#include <vector>
 
 #include "player/curl_stream_protocol.hpp"
 #include "player/frame_counter.hpp"
+#include "player/frame_trace.hpp"
 #include "player/player_stats.hpp"
 
 struct mpv_handle;
@@ -62,11 +64,21 @@ class MpvPlayer
     // 前回呼んでからの、UI と実際に描いた映像のフレームレート
     FrameCounter::Rates takeFrameRates() { return frames_.take(); }
 
+    // 調査用: UI の 1 フレームごとの記録
+    std::vector<FrameRecord> frameTrace() const { return trace_.snapshot(); }
+
+    // 調査用: mpv のプロパティを読み書きする。書くのに失敗したら理由を返す
+    std::string property(const std::string& name) const { return mpv_ ? getString(name.c_str()) : std::string(); }
+    std::string setProperty(const std::string& name, const std::string& value);
+
   private:
     bool initialize();
     void handleEvent(const mpv_event& event);
 
     void setState(PlayerState state);
+
+    // 次に描くフレームの表示予定時刻が、今から何マイクロ秒後かを record に書く
+    void readTarget(FrameRecord& record) const;
 
     // load() からの経過秒数 (ログ用)
     double secondsSinceLoad() const;
@@ -82,6 +94,7 @@ class MpvPlayer
     mpv_render_context* render_ = nullptr;
     std::atomic<bool> updatePending_{true};
     FrameCounter frames_;
+    FrameTrace trace_;
 
     PlayerState state_ = PlayerState::Idle;
     std::string errorMessage_;

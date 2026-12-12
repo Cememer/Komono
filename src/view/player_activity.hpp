@@ -7,6 +7,7 @@
 #include <string>
 
 #include "api/live_stream_status.hpp"
+#include "player/player_stats.hpp"
 #include "view/alive_token.hpp"
 #include "view/live_lineup.hpp"
 #include "view/playback_source.hpp"
@@ -22,6 +23,11 @@ class EventSource;
 namespace platform
 {
 class CpuMonitor;
+}
+
+namespace debug
+{
+class PlayerRoutes;
 }
 
 class LoadingOverlay;
@@ -75,6 +81,10 @@ class PlayerActivity : public brls::Activity
     std::unique_ptr<StatsRecorder> recorder_;
     std::unique_ptr<platform::CpuMonitor> cpuMonitor_;
     std::unique_ptr<net::EventSource> liveEvents_;
+    std::unique_ptr<debug::PlayerRoutes> debugRoutes_;
+
+    // 直近 1 秒の統計
+    PlayerStats lastStats_;
 
     // 再生を始め直すたびに増やす。前の配信の状態が後から届いても無視するために使う
     unsigned int playbackGeneration_ = 0;

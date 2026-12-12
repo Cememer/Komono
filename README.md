@@ -174,6 +174,24 @@ original画質(放送そのままのMPEG-2。地デジ・BSは1080iのインタ�
 
 同じディレクトリに `env.txt` を置くと、1行ずつ書いた `KEY=VALUE` を起動時に環境変数へ設定します(`#` で始まる行は無視)。
 
+### 実機をPCから調べる
+
+`env.txt` に次のように書いて起動すると、デバッグ用のHTTPサーバーが動き、起動時の通知にアドレスが出ます。
+
+```
+KOMONO_DEBUG_PORT=8321
+```
+
+同じLANのPCから `tools/komono_debug.py` (Python 3) で、ログや再生の統計、映像を出す間隔の乱れを見たり、mpvの設定を再生したまま変えたりできます。
+
+```bash
+python tools/komono_debug.py --host <実機のIPアドレス> stats -w   # 統計を1秒ごとに出す
+python tools/komono_debug.py --host <実機のIPアドレス> frames     # 映像を出す間隔を調べる
+python tools/komono_debug.py --help                               # ほかのコマンド
+```
+
+認証がなく、同じLANの誰でも操作できるため、調べ終わったら `KOMONO_DEBUG_PORT` の行を消してください。
+
 ### Switch 2向けのビルド
 Switch 2では、libnxの代わりにlibnx互換の `libounce` にリンクします。Makefileでは `include` 行を次のように差し替えます。
 

@@ -1,9 +1,11 @@
 #include <borealis.hpp>
 
 #include <cstdlib>
+#include <memory>
 
 #include "config/launch_options.hpp"
 #include "config/settings.hpp"
+#include "debug/debug_server.hpp"
 #include "net/http_client.hpp"
 #include "platform/display.hpp"
 #include "platform/env_file.hpp"
@@ -28,6 +30,9 @@ int main(int argc, char* argv[])
 
     // データのディレクトリの env.txt に書いた環境変数を、ウィンドウ (GL) を作る前に設定する
     komono::platform::loadEnvFile(komono::platform::dataDir() + "/env.txt");
+
+    // 実機を PC から調べるためのサーバー。KOMONO_DEBUG_PORT が無ければ動かさない
+    std::unique_ptr<komono::debug::DebugServer> debugServer = komono::debug::DebugServer::createFromEnv();
 
     komono::net::globalInit();
     komono::SettingsStore::shared().load();
@@ -58,8 +63,14 @@ int main(int argc, char* argv[])
         brls::Application::pushActivity(
             new komono::PlayerActivity(komono::PlaybackSource::fromTestUrl(options.testStreamUrl)));
 
+    if (debugServer)
+        brls::Application::notify(fmt::format("Debug: http://{}:{}/status",
+                                              brls::Application::getPlatform()->getIpAddress(), debugServer->port()));
+
     while (brls::Application::mainLoop())
         ;
+
+    debugServer.reset();
 
     komono::net::globalCleanup();
     return EXIT_SUCCESS;
