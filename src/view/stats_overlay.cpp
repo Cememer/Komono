@@ -25,23 +25,7 @@ std::string playerStateText(PlayerState state)
     return {};
 }
 
-StatsOverlay::StatsOverlay()
-    : brls::Box(brls::Axis::COLUMN)
-{
-    setPositionType(brls::PositionType::ABSOLUTE);
-    setPositionTop(16);
-    setPositionLeft(16);
-    setWidth(560);
-    setPadding(8, 12, 8, 12);
-    setBackgroundColor(nvgRGBA(0, 0, 0, 160));
-
-    label_ = new brls::Label();
-    label_->setFontSize(16);
-    label_->setTextColor(nvgRGB(255, 255, 255));
-    addView(label_);
-}
-
-void StatsOverlay::update(PlayerState state, const std::string& errorMessage, const PlayerStats& s)
+std::string playbackStatsText(PlayerState state, const std::string& errorMessage, const PlayerStats& s)
 {
     std::string text = playerStateText(state);
     if (state == PlayerState::Error && !errorMessage.empty())
@@ -68,7 +52,28 @@ void StatsOverlay::update(PlayerState state, const std::string& errorMessage, co
         text += fmt::format("\n{}: {} s", "komono/player/stats_present_interval"_i18n, s.presentInterval);
     if (!s.cpuUsage.empty())
         text += fmt::format("\nCPU: {} %", cpuUsageText(s.cpuUsage));
-    label_->setText(text);
+    return text;
+}
+
+StatsOverlay::StatsOverlay()
+    : brls::Box(brls::Axis::COLUMN)
+{
+    setPositionType(brls::PositionType::ABSOLUTE);
+    setPositionTop(16);
+    setPositionLeft(16);
+    setWidth(560);
+    setPadding(8, 12, 8, 12);
+    setBackgroundColor(nvgRGBA(0, 0, 0, 160));
+
+    label_ = new brls::Label();
+    label_->setFontSize(16);
+    label_->setTextColor(nvgRGB(255, 255, 255));
+    addView(label_);
+}
+
+void StatsOverlay::update(PlayerState state, const std::string& errorMessage, const PlayerStats& stats)
+{
+    label_->setText(playbackStatsText(state, errorMessage, stats));
 }
 
 }  // namespace komono

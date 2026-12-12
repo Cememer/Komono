@@ -50,6 +50,16 @@ void PlaybackMonitor::toggleOverlay()
         update();
 }
 
+std::string PlaybackMonitor::statsText() const
+{
+    return playbackStatsText(player_.state(), player_.errorMessage(), lastStats_);
+}
+
+void PlaybackMonitor::setOnUpdate(std::function<void()> handler)
+{
+    onUpdate_ = std::move(handler);
+}
+
 void PlaybackMonitor::begin(const std::string& url)
 {
     recorder_->begin(url);
@@ -77,6 +87,8 @@ void PlaybackMonitor::update()
 
     if (showOverlay_)
         overlay_->update(player_.state(), player_.errorMessage(), stats);
+    if (onUpdate_)
+        onUpdate_();
 }
 
 }  // namespace komono

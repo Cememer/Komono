@@ -22,6 +22,9 @@ class StatsOverlay : public brls::Box
     brls::Label* label_ = nullptr;
 };
 
+// 統計の文。項目ごとに改行する
+std::string playbackStatsText(PlayerState state, const std::string& errorMessage, const PlayerStats& stats);
+
 // 再生の状態の短い表示 ("再生中" など)
 std::string playerStateText(PlayerState state);
 

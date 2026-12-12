@@ -2,6 +2,7 @@
 
 #include <borealis.hpp>
 
+#include <functional>
 #include <memory>
 #include <string>
 
@@ -41,6 +42,11 @@ class PlaybackMonitor
     // 統計の表示を出す / 消す
     void toggleOverlay();
 
+    // 直近 1 秒の統計の文
+    std::string statsText() const;
+    // 統計を取るたびに呼ばれる
+    void setOnUpdate(std::function<void()> handler);
+
     // 再生を始めるたびに呼ぶ。url は CSV に残す
     void begin(const std::string& url);
     // 統計を取り始める
@@ -56,6 +62,7 @@ class PlaybackMonitor
     PlayerStats lastStats_;  // 直近 1 秒の統計
     StatsOverlay* overlay_ = nullptr;
     bool showOverlay_      = false;
+    std::function<void()> onUpdate_;
     brls::RepeatingTimer timer_;
 };
 
