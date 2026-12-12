@@ -56,9 +56,13 @@ int usableCoreCount()
 std::vector<std::pair<std::string, std::string>> mpvOptions()
 {
     return {
-        // Switch 2 では nvtegra (Switch 1 の NVDEC) を使えないので、ソフトウェアでデコードする。
-        // デコードは別のスレッドで先に進めておく (Switch 1 と同じ理由)
+        // Switch 2 では nvtegra (Switch 1 の NVDEC) を使えない。H.264 は本体のデコードサービスを使う
+        // FFmpeg のデコーダー (ouncebrew の h264_viddec) でデコードする。出力は CPU 側のフレームなので、
+        // mpv からはソフトウェアのデコーダーと同じに見える。HEVC と MPEG-2 はサービスが受け付けないので、
+        // ソフトウェアでデコードする (vd に挙げたデコーダーが使えなければ、ほかのデコーダーに戻る)
         {"hwdec", "no"},
+        {"vd", "h264_viddec"},
+        // デコードは別のスレッドで先に進めておく (Switch 1 と同じ理由)
         // Switch 向けの FFmpeg はコア数を数えられず、mpv の自動 (0) では 1 コア分しか使わない。
         // 使えるコアの数だけ、フレーム単位で並べてデコードする
         {"vd-lavc-threads", std::to_string(usableCoreCount())},
