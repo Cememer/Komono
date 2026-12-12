@@ -32,11 +32,13 @@
             <brls:Header
                 title="@i18n/komono/settings/header_playback" />
 
-            <brls:SelectorCell
-                id="settings/default_quality" />
+            <brls:DetailCell
+                id="settings/default_quality"
+                title="@i18n/komono/settings/default_quality" />
 
-            <brls:SelectorCell
-                id="settings/video_quality" />
+            <brls:DetailCell
+                id="settings/video_quality"
+                title="@i18n/komono/settings/video_quality" />
 
         </brls:Box>
 

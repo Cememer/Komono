@@ -140,7 +140,7 @@ void SeekBar::setPaused(bool paused)
                                paused ? "komono/player/video/resume"_i18n : "komono/player/video/pause"_i18n,
                                key(brls::BUTTON_LB), key(brls::BUTTON_RB), "komono/player/video/seek_short"_i18n,
                                key(brls::BUTTON_LEFT), key(brls::BUTTON_RIGHT), "komono/player/video/seek_long"_i18n,
-                               key(brls::BUTTON_X), "komono/player/info/quality"_i18n, key(brls::BUTTON_START),
+                               key(brls::BUTTON_X), "komono/player/quality"_i18n, key(brls::BUTTON_START),
                                "komono/player/video/info"_i18n));
 }
 

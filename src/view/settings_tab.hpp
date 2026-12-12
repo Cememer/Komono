@@ -23,8 +23,8 @@ class SettingsTab : public brls::Box
 
     BRLS_BIND(brls::DetailCell, serverUrlCell_, "settings/server_url");
     BRLS_BIND(brls::DetailCell, checkCell_, "settings/check");
-    BRLS_BIND(brls::SelectorCell, qualityCell_, "settings/default_quality");
-    BRLS_BIND(brls::SelectorCell, videoQualityCell_, "settings/video_quality");
+    BRLS_BIND(brls::DetailCell, qualityCell_, "settings/default_quality");
+    BRLS_BIND(brls::DetailCell, videoQualityCell_, "settings/video_quality");
 
     AliveToken aliveToken_;
     bool checking_ = false;

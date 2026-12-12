@@ -12,6 +12,7 @@
 #include "view/playback_monitor.hpp"
 #include "view/player_info_panel.hpp"
 #include "view/program_text.hpp"
+#include "view/quality_menu.hpp"
 #include "view/seek_bar.hpp"
 #include "view/stats_overlay.hpp"
 #include "view/video_session.hpp"
@@ -284,19 +285,8 @@ void VideoPlayerActivity::cancelSeekDelay()
 
 void VideoPlayerActivity::openQualityMenu()
 {
-    const std::vector<std::string>& qualities = api::videoQualities();
-    const auto it                             = std::find(qualities.begin(), qualities.end(), quality_);
-    const int selected = it == qualities.end() ? 0 : static_cast<int>(it - qualities.begin());
-
-    // 選んだ時点では選択肢の画面がまだ開いているので、閉じてから切り替える
-    auto* dropdown = new brls::Dropdown(
-        "komono/player/info/quality"_i18n, qualities, [](int) {}, selected,
-        [this](int index) {
-            const std::vector<std::string>& qualities = api::videoQualities();
-            if (index >= 0 && static_cast<size_t>(index) < qualities.size())
-                changeQuality(qualities[index]);
-        });
-    brls::Application::pushActivity(new brls::Activity(dropdown));
+    QualityMenu::open("komono/player/quality"_i18n, api::videoQualities(), quality_,
+                      [this](const std::string& quality) { changeQuality(quality); });
 }
 
 void VideoPlayerActivity::changeQuality(const std::string& quality)

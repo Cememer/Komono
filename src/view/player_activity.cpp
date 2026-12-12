@@ -10,6 +10,7 @@
 #include "view/playback_monitor.hpp"
 #include "view/player_info_panel.hpp"
 #include "view/program_text.hpp"
+#include "view/quality_menu.hpp"
 #include "view/stats_overlay.hpp"
 #include "view/video_view.hpp"
 
@@ -85,8 +86,7 @@ brls::View* PlayerActivity::createContentView()
 
     root->addView(monitor_->createOverlay());
 
-    info_ = new PlayerInfoPanel(api::liveQualities());
-    info_->setOnQualityChange([this](const std::string& quality) { changeQuality(quality); });
+    info_ = new PlayerInfoPanel();
     info_->setOnClose([this] { closeInfo(); });
     root->addView(info_);
 
@@ -142,6 +142,13 @@ void PlayerActivity::registerActions()
     };
     video_->registerAction("", brls::BUTTON_A, openInfoAction, true);
     video_->registerAction("", brls::BUTTON_START, openInfoAction, true);
+    video_->registerAction(
+        "", brls::BUTTON_X,
+        [this](brls::View*) {
+            openQualityMenu();
+            return true;
+        },
+        true);
     video_->registerAction(
         "", brls::BUTTON_NAV_UP,
         [this](brls::View*) {
@@ -211,6 +218,12 @@ void PlayerActivity::switchChannel(int delta)
     updateOverlay();
 }
 
+void PlayerActivity::openQualityMenu()
+{
+    QualityMenu::open("komono/player/quality"_i18n, api::liveQualities(), lineup_->quality(),
+                      [this](const std::string& quality) { changeQuality(quality); });
+}
+
 void PlayerActivity::changeQuality(const std::string& quality)
 {
     if (!lineup_ || quality == lineup_->quality())
@@ -218,7 +231,6 @@ void PlayerActivity::changeQuality(const std::string& quality)
 
     brls::Logger::info("player: change quality to {}", quality);
     lineup_->setQuality(quality);
-    closeInfo();
     startPlayback();
 }
 
@@ -235,7 +247,6 @@ void PlayerActivity::openInfo()
         return;
 
     info_->setChannel(lineup_->current());
-    info_->setQuality(lineup_->quality());
     info_->open();
     // 一覧を取得した後に番組が変わっているかもしれないので、取得し直す
     refreshChannelInfo();

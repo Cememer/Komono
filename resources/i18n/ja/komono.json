@@ -36,9 +36,10 @@
     },
     "info": {
       "following": "次の番組",
-      "quality": "画質",
       "close": "閉じる"
     },
+    "quality": "画質",
+    "quality_original": "放送そのまま (変換なし)",
     "stats_decoder": "デコード",
     "stats_sw": "ソフトウェア",
     "stats_video": "映像",

@@ -1,12 +1,11 @@
 #include "view/settings_tab.hpp"
 
-#include <algorithm>
-
 #include "api/konomitv_client.hpp"
 #include "api/quality.hpp"
 #include "api/server_url.hpp"
 #include "config/settings.hpp"
 #include "view/api_error_text.hpp"
+#include "view/quality_menu.hpp"
 
 using namespace brls::literals;  // "..."_i18n
 
@@ -19,17 +18,21 @@ namespace
 // URL は長いので、Switch のキーボードで打てる長さに余裕を持たせる
 constexpr int SERVER_URL_MAX_LENGTH = 256;
 
-// 画質の欄。選んだ画質を、設定の field に保存する。qualities は消えないものを渡す
-void initQualityCell(brls::SelectorCell* cell, const std::string& title, const std::vector<std::string>& qualities,
+// 画質の欄。A で画質を選ぶ画面を開き、選んだ画質を設定の field に保存する。qualities は消えないものを渡す
+void initQualityCell(brls::DetailCell* cell, const std::string& title, const std::vector<std::string>& qualities,
                      std::string Settings::*field)
 {
-    const auto current = std::find(qualities.begin(), qualities.end(), SettingsStore::shared().get().*field);
-    const int selected = current == qualities.end() ? 0 : static_cast<int>(current - qualities.begin());
-    cell->init(title, qualities, selected, [&qualities, field](int index) {
-        Settings settings = SettingsStore::shared().get();
-        settings.*field   = qualities.at(index);
-        if (!SettingsStore::shared().update(settings))
-            brls::Application::notify("komono/settings/save_failed"_i18n);
+    cell->setDetailText(qualityText(SettingsStore::shared().get().*field));
+    cell->registerClickAction([cell, title, &qualities, field](brls::View*) {
+        QualityMenu::open(title, qualities, SettingsStore::shared().get().*field,
+                          [cell, field](const std::string& quality) {
+                              Settings settings = SettingsStore::shared().get();
+                              settings.*field   = quality;
+                              if (!SettingsStore::shared().update(settings))
+                                  brls::Application::notify("komono/settings/save_failed"_i18n);
+                              cell->setDetailText(qualityText(quality));
+                          });
+        return true;
     });
 }
 

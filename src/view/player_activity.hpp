@@ -28,7 +28,7 @@ class VideoView;
 // 配信を全画面で再生する画面。
 // 再生が始まるまでは、チャンネル名と読み込みの状況を画面の中央に出す。
 // 技術検証用の統計 (HW デコードの有無や受信速度など) は Y で重ねて表示でき、CSV にも残す。
-//   B: 戻る / 上下: チャンネルを切り替える / A・+: 番組情報と画質の切り替え / Y: 統計の表示を切り替える
+//   B: 戻る / 上下: チャンネルを切り替える / X: 画質を選ぶ / A・+: 番組情報 / Y: 統計の表示を切り替える
 // テスト用の URL を再生するときは、チャンネルと画質は切り替えられない。
 class PlayerActivity : public brls::Activity
 {
@@ -49,6 +49,7 @@ class PlayerActivity : public brls::Activity
     void startPlayback();
     void stopPlayback();
     void switchChannel(int delta);
+    void openQualityMenu();
     void changeQuality(const std::string& quality);
     void cancelPendingStart();
 

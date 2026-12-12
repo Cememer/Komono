@@ -36,9 +36,10 @@
     },
     "info": {
       "following": "Up next",
-      "quality": "Quality",
       "close": "Close"
     },
+    "quality": "Quality",
+    "quality_original": "As broadcast (no conversion)",
     "stats_decoder": "Decoder",
     "stats_sw": "Software",
     "stats_video": "Video",
