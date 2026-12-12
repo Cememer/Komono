@@ -12,7 +12,7 @@
 
 pkgname=switch-libmpv-komono
 pkgver=0.39.0
-pkgrel=1
+pkgrel=2
 pkgdesc='libmpv for Komono (GPL, OpenGL render API)'
 arch=('any')
 url='https://mpv.io/'
@@ -36,6 +36,12 @@ sha256sums=(
 prepare() {
   cd mpv-$pkgver
   patch -Np1 -i "$srcdir/mpv.patch"
+
+  # ao_hos は、書きかけのバッファーの空きとして、埋めた分ではなく残りの分を引いている。
+  # 空きを多く見積もると書き込みに失敗して (Error writing audio to device)、音が欠ける
+  sed -i 's/free_samples -= priv->num_samples - priv->cur_queued_samples;/free_samples -= priv->cur_queued_samples;/' \
+    audio/out/ao_hos.c
+  grep -q 'free_samples -= priv->cur_queued_samples;' audio/out/ao_hos.c
 }
 
 build() {
