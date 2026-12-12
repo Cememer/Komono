@@ -88,7 +88,9 @@
     "check_ok": "Got {} channels",
     "header_playback": "Playback",
     "default_quality": "TV quality",
-    "video_quality": "Video quality"
+    "video_quality": "Video quality",
+    "header_developer": "Developer settings",
+    "stats_csv": "Record playback stats to a CSV file"
   },
   "api_error": {
     "network": "Cannot connect to the server",

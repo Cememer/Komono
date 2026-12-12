@@ -88,7 +88,9 @@
     "check_ok": "{} チャンネルを取得しました",
     "header_playback": "再生",
     "default_quality": "テレビの画質",
-    "video_quality": "ビデオの画質"
+    "video_quality": "ビデオの画質",
+    "header_developer": "開発用設定",
+    "stats_csv": "再生の統計を CSV ファイルに記録する"
   },
   "api_error": {
     "network": "サーバーに繋がりません",

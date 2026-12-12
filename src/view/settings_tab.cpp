@@ -18,6 +18,15 @@ namespace
 // URL は長いので、Switch のキーボードで打てる長さに余裕を持たせる
 constexpr int SERVER_URL_MAX_LENGTH = 256;
 
+template <typename T>
+void saveSetting(T Settings::*field, const T& value)
+{
+    Settings settings = SettingsStore::shared().get();
+    settings.*field   = value;
+    if (!SettingsStore::shared().update(settings))
+        brls::Application::notify("komono/settings/save_failed"_i18n);
+}
+
 // 画質の欄。A で画質を選ぶ画面を開き、選んだ画質を設定の field に保存する。qualities は消えないものを渡す
 void initQualityCell(brls::DetailCell* cell, const std::string& title, const std::vector<std::string>& qualities,
                      std::string Settings::*field)
@@ -26,10 +35,7 @@ void initQualityCell(brls::DetailCell* cell, const std::string& title, const std
     cell->registerClickAction([cell, title, &qualities, field](brls::View*) {
         QualityMenu::open(title, qualities, SettingsStore::shared().get().*field,
                           [cell, field](const std::string& quality) {
-                              Settings settings = SettingsStore::shared().get();
-                              settings.*field   = quality;
-                              if (!SettingsStore::shared().update(settings))
-                                  brls::Application::notify("komono/settings/save_failed"_i18n);
+                              saveSetting(field, quality);
                               cell->setDetailText(qualityText(quality));
                           });
         return true;
@@ -56,6 +62,7 @@ SettingsTab::SettingsTab()
     initQualityCell(qualityCell_, "komono/settings/default_quality"_i18n, api::liveQualities(), &Settings::defaultQuality);
     initQualityCell(videoQualityCell_, "komono/settings/video_quality"_i18n, api::videoQualities(),
                     &Settings::videoQuality);
+    initDeveloperCells();
 }
 
 brls::View* SettingsTab::create()
@@ -68,6 +75,15 @@ void SettingsTab::showServerUrl()
     const std::string& url = SettingsStore::shared().get().serverUrl;
     serverUrlCell_->setDetailText(url.empty() ? "komono/settings/not_set"_i18n : url);
     checkCell_->setDetailText("");
+}
+
+void SettingsTab::initDeveloperCells()
+{
+    const Settings& settings = SettingsStore::shared().get();
+
+    // 次に再生画面を開いたときから効く
+    statsCsvCell_->init("komono/settings/stats_csv"_i18n, settings.statsCsv,
+                        [](bool on) { saveSetting(&Settings::statsCsv, on); });
 }
 
 void SettingsTab::editServerUrl()
@@ -86,10 +102,7 @@ void SettingsTab::applyServerUrl(const std::string& input)
         return;
     }
 
-    Settings settings  = SettingsStore::shared().get();
-    settings.serverUrl = url;
-    if (!SettingsStore::shared().update(settings))
-        brls::Application::notify("komono/settings/save_failed"_i18n);
+    saveSetting(&Settings::serverUrl, url);
 
     showServerUrl();
     checkConnection();

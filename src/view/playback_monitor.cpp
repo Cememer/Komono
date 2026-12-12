@@ -1,5 +1,6 @@
 #include "view/playback_monitor.hpp"
 
+#include "config/settings.hpp"
 #include "debug/player_routes.hpp"
 #include "platform/cpu_monitor.hpp"
 #include "platform/display.hpp"
@@ -21,8 +22,11 @@ constexpr brls::Time STATS_INTERVAL_MS = 1000;
 PlaybackMonitor::PlaybackMonitor(MpvPlayer& player)
     : player_(player)
 {
-    platform::ensureDataDir();
-    recorder_    = std::make_unique<StatsRecorder>(platform::dataDir() + "/playback-stats.csv");
+    if (SettingsStore::shared().get().statsCsv)
+    {
+        platform::ensureDataDir();
+        recorder_ = std::make_unique<StatsRecorder>(platform::dataDir() + "/playback-stats.csv");
+    }
     cpuMonitor_  = std::make_unique<platform::CpuMonitor>();
     debugRoutes_ = std::make_unique<debug::PlayerRoutes>(player_, [this] { return lastStats_; });
     timer_.setCallback([this] { update(); });
@@ -62,7 +66,8 @@ void PlaybackMonitor::setOnUpdate(std::function<void()> handler)
 
 void PlaybackMonitor::begin(const std::string& url)
 {
-    recorder_->begin(url);
+    if (recorder_)
+        recorder_->begin(url);
 }
 
 void PlaybackMonitor::start()
@@ -81,7 +86,7 @@ void PlaybackMonitor::update()
     stats.renderMaxMs               = rates.renderMaxMs;
     stats.presentInterval           = platform::presentIntervalText();
     stats.cpuUsage                  = cpuMonitor_->usage();
-    if (player_.state() == PlayerState::Playing)
+    if (recorder_ && player_.state() == PlayerState::Playing)
         recorder_->record(stats);
     lastStats_ = stats;
 

@@ -61,6 +61,8 @@ void SettingsStore::load()
         const std::string videoQuality = root.value("video_quality", "");
         if (api::isVideoQuality(videoQuality))
             settings_.videoQuality = videoQuality;
+
+        settings_.statsCsv = root.value("stats_csv", false);
     }
     catch (const json::exception& e)
     {
@@ -77,6 +79,7 @@ bool SettingsStore::update(const Settings& settings)
         {"server_url", settings_.serverUrl},
         {"default_quality", settings_.defaultQuality},
         {"video_quality", settings_.videoQuality},
+        {"stats_csv", settings_.statsCsv},
     };
     return platform::replaceFile(settingsPath(), root.dump(2) + "\n");
 }

@@ -7,7 +7,7 @@
 namespace komono
 {
 
-// 設定タブ。サーバーの URL を入力して保存し、繋がるかを確かめる。テレビとビデオの画質も選ぶ
+// 設定タブ。サーバーの URL を入力して保存し、繋がるかを確かめる。テレビとビデオの画質と、開発用の設定も選ぶ
 class SettingsTab : public brls::Box
 {
   public:
@@ -20,11 +20,13 @@ class SettingsTab : public brls::Box
     void applyServerUrl(const std::string& input);
     void checkConnection();
     void showServerUrl();
+    void initDeveloperCells();
 
     BRLS_BIND(brls::DetailCell, serverUrlCell_, "settings/server_url");
     BRLS_BIND(brls::DetailCell, checkCell_, "settings/check");
     BRLS_BIND(brls::DetailCell, qualityCell_, "settings/default_quality");
     BRLS_BIND(brls::DetailCell, videoQualityCell_, "settings/video_quality");
+    BRLS_BIND(brls::BooleanCell, statsCsvCell_, "settings/stats_csv");
 
     AliveToken aliveToken_;
     bool checking_ = false;

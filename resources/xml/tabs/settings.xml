@@ -1,4 +1,4 @@
-<!-- 設定タブ。サーバーの URL と、テレビとビデオの画質 -->
+<!-- 設定タブ。サーバーの URL と、テレビとビデオの画質と、開発用の設定 -->
 <brls:Box
     width="auto"
     height="auto">
@@ -39,6 +39,12 @@
             <brls:DetailCell
                 id="settings/video_quality"
                 title="@i18n/komono/settings/video_quality" />
+
+            <brls:Header
+                title="@i18n/komono/settings/header_developer" />
+
+            <brls:BooleanCell
+                id="settings/stats_csv" />
 
         </brls:Box>
 

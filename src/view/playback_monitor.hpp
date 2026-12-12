@@ -25,7 +25,7 @@ class MpvPlayer;
 class StatsOverlay;
 class StatsRecorder;
 
-// 再生の統計を 1 秒ごとに取り、CSV に残して、統計の表示とデバッグ用のサーバーに渡す。
+// 再生の統計を 1 秒ごとに取り、統計の表示とデバッグ用のサーバーに渡す。設定で選んでいれば CSV にも残す。
 // テレビとビデオの再生画面で共通に使う
 class PlaybackMonitor
 {
@@ -56,7 +56,7 @@ class PlaybackMonitor
     void update();
 
     MpvPlayer& player_;
-    std::unique_ptr<StatsRecorder> recorder_;
+    std::unique_ptr<StatsRecorder> recorder_;  // CSV に残さない設定なら空
     std::unique_ptr<platform::CpuMonitor> cpuMonitor_;
     std::unique_ptr<debug::PlayerRoutes> debugRoutes_;
     PlayerStats lastStats_;  // 直近 1 秒の統計
