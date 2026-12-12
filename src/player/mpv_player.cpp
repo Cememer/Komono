@@ -1,6 +1,7 @@
 #include "player/mpv_player.hpp"
 
 #include <chrono>
+#include <cstring>
 
 #include <mpv/client.h>
 #include <mpv/render_gl.h>
@@ -54,6 +55,20 @@ void setOption(mpv_handle* mpv, const char* key, const char* value)
     if (err < 0)
         brls::Logger::warning("mpv option {}={} was not applied: {}", key, value, mpv_error_string(err));
 }
+
+// map から key の値を探す。無ければ nullptr
+const mpv_node* findNode(const mpv_node& map, const char* key)
+{
+    if (map.format != MPV_FORMAT_NODE_MAP)
+        return nullptr;
+    for (int i = 0; i < map.u.list->num; i++)
+        if (std::strcmp(map.u.list->keys[i], key) == 0)
+            return &map.u.list->values[i];
+    return nullptr;
+}
+
+// 先読みの終わりの間際に移ると、すぐに続きを待つことになる。この秒数より手前なら先読みの中とみなす
+constexpr double CACHE_END_MARGIN_SEC = 1.0;
 
 }  // namespace
 
@@ -115,7 +130,7 @@ bool MpvPlayer::initialize()
         return false;
 
     // http / https は libcurl で受信する (FFmpeg の通信は使わない)
-    if (!registerCurlStreamProtocol(mpv_, &streamErrors_))
+    if (!registerCurlStreamProtocol(mpv_, &streams_))
         return false;
 
     mpv_opengl_init_params glParams{};
@@ -147,18 +162,81 @@ void MpvPlayer::onRenderUpdate(void* ctx)
 
 void MpvPlayer::load(const std::string& url)
 {
+    loadTarget(toCurlStreamUrl(url), url);
+}
+
+void MpvPlayer::loadSegments(std::vector<std::string> urls)
+{
+    if (!mpv_ || urls.empty())
+        return;
+    // 10 秒戻る・30 秒進むのを、なるべく読み込み直さずに済ませるため、ライブ配信より多く溜める
+    // (1080p で 10 秒は約 13 MB、30 秒は約 40 MB)
+    mpv_set_property_string(mpv_, "demuxer-max-bytes", "56MiB");
+    mpv_set_property_string(mpv_, "demuxer-max-back-bytes", "24MiB");
+
+    const std::string name = urls.front();
+    loadTarget(streams_.segments.add(std::move(urls)), name);
+}
+
+void MpvPlayer::loadTarget(const std::string& target, const std::string& name)
+{
     if (!mpv_)
         return;
 
-    brls::Logger::info("Load: {}", url);
+    brls::Logger::info("Load: {}", name);
     errorMessage_.clear();
-    streamErrors_.take();
+    streams_.errors.take();
     loadStart_ = std::chrono::steady_clock::now();
     setState(PlayerState::Loading);
 
-    const std::string target = toCurlStreamUrl(url);
-    const char* cmd[]        = {"loadfile", target.c_str(), "replace", nullptr};
+    const char* cmd[] = {"loadfile", target.c_str(), "replace", nullptr};
     mpv_command_async(mpv_, 0, cmd);
+}
+
+void MpvPlayer::setPaused(bool paused)
+{
+    if (!mpv_)
+        return;
+    int flag = paused ? 1 : 0;
+    mpv_set_property_async(mpv_, 0, "pause", MPV_FORMAT_FLAG, &flag);
+}
+
+double MpvPlayer::position() const
+{
+    return mpv_ && state_ == PlayerState::Playing ? getDouble("time-pos") : 0;
+}
+
+bool MpvPlayer::seekInCache(double seconds)
+{
+    if (!mpv_ || state_ != PlayerState::Playing || !isCached(seconds))
+        return false;
+
+    const std::string target = std::to_string(seconds);
+    const char* cmd[]        = {"seek", target.c_str(), "absolute+exact", nullptr};
+    return mpv_command_async(mpv_, 0, cmd) >= 0;
+}
+
+bool MpvPlayer::isCached(double seconds) const
+{
+    mpv_node state;
+    if (mpv_get_property(mpv_, "demuxer-cache-state", MPV_FORMAT_NODE, &state) < 0)
+        return false;
+
+    bool cached = false;
+    const mpv_node* ranges = findNode(state, "seekable-ranges");
+    if (ranges && ranges->format == MPV_FORMAT_NODE_ARRAY)
+    {
+        for (int i = 0; i < ranges->u.list->num && !cached; i++)
+        {
+            const mpv_node& range = ranges->u.list->values[i];
+            const mpv_node* start = findNode(range, "start");
+            const mpv_node* end   = findNode(range, "end");
+            cached = start && end && start->format == MPV_FORMAT_DOUBLE && end->format == MPV_FORMAT_DOUBLE &&
+                     seconds >= start->u.double_ && seconds <= end->u.double_ - CACHE_END_MARGIN_SEC;
+        }
+    }
+    mpv_free_node_contents(&state);
+    return cached;
 }
 
 void MpvPlayer::stop()
@@ -212,7 +290,7 @@ void MpvPlayer::handleEvent(const mpv_event& event)
             if (end->reason == MPV_END_FILE_REASON_ERROR)
             {
                 // 受信に失敗していれば、mpv のエラー (形式が分からない、など) よりそちらの理由を出す
-                errorMessage_ = streamErrors_.take();
+                errorMessage_ = streams_.errors.take();
                 if (errorMessage_.empty())
                     errorMessage_ = mpv_error_string(end->error);
                 brls::Logger::error("Playback failed: {}", errorMessage_);
@@ -221,7 +299,7 @@ void MpvPlayer::handleEvent(const mpv_event& event)
             else if (end->reason == MPV_END_FILE_REASON_EOF)
             {
                 // 再生中に通信が切れたときも、mpv はファイルの終わりとして扱うことがある
-                errorMessage_ = streamErrors_.take();
+                errorMessage_ = streams_.errors.take();
                 if (!errorMessage_.empty())
                     brls::Logger::error("Playback stopped: {}", errorMessage_);
                 setState(errorMessage_.empty() ? PlayerState::Ended : PlayerState::Error);

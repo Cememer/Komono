@@ -6,6 +6,8 @@
 #include <string>
 #include <thread>
 
+#include "net/byte_stream.hpp"
+
 namespace komono::net
 {
 
@@ -15,7 +17,7 @@ namespace komono::net
 // read() は UI のスレッド以外から呼ぶ。cancel() と破棄はどのスレッドからでもよい。
 // 破棄しても転送のスレッドの終了は待たない (libcurl が打ち切りに気づくまで最大 1 秒ほどかかるため)。
 // 手放したスレッドは http_stream.cpp で預かり、終わったものから join する。
-class HttpStream
+class HttpStream : public ByteStream
 {
   public:
     struct Options
@@ -29,23 +31,16 @@ class HttpStream
 
     explicit HttpStream(std::string url);
     HttpStream(std::string url, Options options);
-    ~HttpStream();
+    ~HttpStream() override;
 
     HttpStream(const HttpStream&)            = delete;
     HttpStream& operator=(const HttpStream&) = delete;
 
-    // 最大 size バイトを buf に読む。データが届くまで待つ。
-    // 読めたバイト数を返す。応答が終わったら 0、失敗したか cancel() されたら -1
-    int64_t read(char* buf, size_t size);
-
-    // 転送を打ち切り、待っている read() を戻す
-    void cancel();
-
-    // 失敗した理由 (libcurl のエラーなど)。read() が -1 を返した後に見る
-    std::string error() const;
-
-    // サーバーが返した HTTP のステータス。転送が終わるまでは 0
-    long httpStatus() const;
+    int64_t read(char* buf, size_t size) override;
+    void cancel() override;
+    std::string error() const override;
+    // 転送が終わるまでは 0
+    long httpStatus() const override;
 
     const std::string& url() const
     {

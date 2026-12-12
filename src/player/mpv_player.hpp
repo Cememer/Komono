@@ -44,7 +44,17 @@ class MpvPlayer
     bool isValid() const { return render_ != nullptr; }
 
     void load(const std::string& url);
+    // 区切られた MPEG-TS (録画の配信のセグメント) を、順につなげて再生する。再生位置は最初の URL の先頭が 0 になる
+    void loadSegments(std::vector<std::string> urls);
     void stop();
+
+    void setPaused(bool paused);
+
+    // 再生位置 (秒)。再生中でなければ 0
+    double position() const;
+
+    // 先読みした範囲の中なら、読み込み直さずにその位置へ移って true を返す。外なら何もせずに false を返す
+    bool seekInCache(double seconds);
 
     // mpv のイベントを処理する。毎フレーム呼ぶ
     void processEvents();
@@ -73,12 +83,17 @@ class MpvPlayer
 
   private:
     bool initialize();
+    // mpv が開ける URL を読み込む。name はログ用
+    void loadTarget(const std::string& target, const std::string& name);
     void handleEvent(const mpv_event& event);
 
     void setState(PlayerState state);
 
     // 次に描くフレームの表示予定時刻が、今から何マイクロ秒後かを record に書く
     void readTarget(FrameRecord& record) const;
+
+    // seconds の位置が先読みした範囲に入っているか
+    bool isCached(double seconds) const;
 
     // load() からの経過秒数 (ログ用)
     double secondsSinceLoad() const;
@@ -98,8 +113,8 @@ class MpvPlayer
 
     PlayerState state_ = PlayerState::Idle;
     std::string errorMessage_;
-    // libcurl での受信に失敗した理由。mpv より長く残す (mpv はデストラクターで先に破棄する)
-    StreamErrorSink streamErrors_;
+    // libcurl での受信と共有するもの。mpv より長く残す (mpv はデストラクターで先に破棄する)
+    StreamContext streams_;
     std::chrono::steady_clock::time_point loadStart_;
     std::function<void(PlayerState)> stateListener_;
 };
