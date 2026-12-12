@@ -1,5 +1,8 @@
 #include "view/loading_overlay.hpp"
 
+#include "view/channel_heading.hpp"
+#include "view/label_text.hpp"
+
 using namespace brls::literals;  // "..."_i18n
 
 namespace komono
@@ -24,12 +27,17 @@ LoadingOverlay::LoadingOverlay()
     spinner_->setMarginBottom(24);
     addView(spinner_);
 
+    channel_ = new ChannelHeading(28, nvgRGB(255, 255, 255));
+    channel_->setMaxWidth(960);
+    channel_->setMarginBottom(12);
+    addView(channel_);
+
     title_ = new brls::Label();
-    title_->setFontSize(28);
+    title_->setFontSize(26);
     title_->setTextColor(nvgRGB(255, 255, 255));
     title_->setHorizontalAlign(brls::HorizontalAlign::CENTER);
     title_->setMaxWidth(960);
-    title_->setMarginBottom(12);
+    title_->setMarginBottom(20);
     title_->setVisibility(brls::Visibility::GONE);
     addView(title_);
 
@@ -47,10 +55,24 @@ LoadingOverlay::LoadingOverlay()
     addView(hint_);
 }
 
+void LoadingOverlay::setChannel(const std::string& channel)
+{
+    channel_->setText(channel);
+}
+
+void LoadingOverlay::setLogo(const std::string& image)
+{
+    channel_->setLogo(image);
+}
+
+void LoadingOverlay::clearLogo()
+{
+    channel_->clearLogo();
+}
+
 void LoadingOverlay::setTitle(const std::string& title)
 {
-    title_->setText(title);
-    title_->setVisibility(title.empty() ? brls::Visibility::GONE : brls::Visibility::VISIBLE);
+    setLabelText(title_, title);
 }
 
 void LoadingOverlay::showLoading(const std::string& text)

@@ -42,8 +42,9 @@ RecordedProgram parseRecordedProgram(const json& object)
 
     if (const auto it = object.find("channel"); it != object.end() && it->is_object())
     {
-        recorded.channelNumber = valueOr<std::string>(*it, "channel_number", "");
-        recorded.channelName   = valueOr<std::string>(*it, "name", "");
+        recorded.displayChannelId = valueOr<std::string>(*it, "display_channel_id", "");
+        recorded.channelNumber    = valueOr<std::string>(*it, "channel_number", "");
+        recorded.channelName      = valueOr<std::string>(*it, "name", "");
     }
     return recorded;
 }

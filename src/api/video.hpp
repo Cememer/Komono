@@ -22,9 +22,10 @@ struct RecordedProgram
 {
     int id                 = 0;
     RecordingStatus status = RecordingStatus::Recorded;
-    Program program;            // 番組名・概要・放送時間。放送時間が分からなければ startTime は 0
-    double duration = 0;        // 録画ファイルの長さ (秒)。前後の余白も含む
-    std::string channelNumber;  // 例: "111"。チャンネルが分からない録画では空
+    Program program;               // 番組名・概要・放送時間。放送時間が分からなければ startTime は 0
+    double duration = 0;           // 録画ファイルの長さ (秒)。前後の余白も含む
+    std::string displayChannelId;  // 例: "bs211"。ロゴの URL に使う。チャンネルが分からない録画では空
+    std::string channelNumber;     // 例: "111"。チャンネルが分からない録画では空
     std::string channelName;
 
     bool isPlayable() const

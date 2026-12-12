@@ -22,7 +22,7 @@ class VideoView;
 
 // 録画を全画面で再生する画面。前に途中まで見た録画は、続きから始める。
 //   A: 一時停止・再開 / L・R とスティックの左右: 10 秒戻る・進む / 十字ボタンの左右: 30 秒戻る・進む
-//   X: 画質を選ぶ / +: 番組情報 / Y: 統計の表示を切り替える / B: 戻る
+//   X: 画質を選ぶ / +: 番組情報と統計 / Y: 統計の表示を切り替える / B: 戻る
 class VideoPlayerActivity : public brls::Activity
 {
   public:
@@ -59,6 +59,7 @@ class VideoPlayerActivity : public brls::Activity
 
     void openInfo();
     void closeInfo();
+    void updateInfoStats();
     void onPlayerStateChanged();
     void updateOverlay();
     // 再生位置の表示を出す。一時停止中でなければ、しばらくして消す

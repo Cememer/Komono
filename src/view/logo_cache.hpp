@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <string>
 #include <unordered_map>
 
@@ -16,6 +17,10 @@ class LogoCache
 
     // 見つからなければ nullptr
     const std::string* find(const std::string& serverUrl, const std::string& displayChannelId) const;
+    // ロゴを取り出して handler に渡す。まだ無ければサーバーから取得し、後から UI のスレッドで呼ぶ。
+    // 取得できなければ呼ばない
+    void request(const std::string& serverUrl, const std::string& displayChannelId,
+                 std::function<void(const std::string& image)> handler);
     void put(const std::string& serverUrl, const std::string& displayChannelId, std::string image);
 
   private:

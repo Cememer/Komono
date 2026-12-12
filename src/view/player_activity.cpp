@@ -7,6 +7,7 @@
 #include "net/event_source.hpp"
 #include "player/mpv_player.hpp"
 #include "view/loading_overlay.hpp"
+#include "view/logo_cache.hpp"
 #include "view/playback_monitor.hpp"
 #include "view/player_info_panel.hpp"
 #include "view/program_text.hpp"
@@ -89,6 +90,7 @@ brls::View* PlayerActivity::createContentView()
     info_ = new PlayerInfoPanel();
     info_->setOnClose([this] { closeInfo(); });
     root->addView(info_);
+    monitor_->setOnUpdate([this] { updateInfoStats(); });
 
     return root;
 }
@@ -96,6 +98,7 @@ brls::View* PlayerActivity::createContentView()
 void PlayerActivity::onContentAvailable()
 {
     registerActions();
+    showChannel();
 
     // 再生中は画面が暗くならないようにする
     brls::Application::getPlatform()->disableScreenDimming(true, "Playing live stream", "Komono");
@@ -171,10 +174,7 @@ void PlayerActivity::startPlayback()
     stopPlayback();
 
     if (lineup_)
-    {
         source_ = lineup_->source();
-        overlay_->setTitle(channelTitle(lineup_->current()));
-    }
 
     // KonomiTV は /mpegts への接続でチューナーとエンコーダーを起動する。
     // 状態のイベントは並行して受け取り、起動を待たせないよう配信の接続を先に始める
@@ -206,7 +206,7 @@ void PlayerActivity::switchChannel(int delta)
     // 前の配信はすぐに止めてサーバーのチューナーを空け、続けて押されなくなってから次の配信を始める
     cancelPendingStart();
     stopPlayback();
-    overlay_->setTitle(channelTitle(lineup_->current()));
+    showChannel();
 
     auto alive    = aliveToken_.watch();
     pendingStart_ = brls::delay(SWITCH_DELAY_MS, [this, alive] {
@@ -214,6 +214,8 @@ void PlayerActivity::switchChannel(int delta)
             return;
         pendingStart_ = 0;
         startPlayback();
+        // 一覧を取得してから時間が経ち、番組が変わっているかもしれないので、取得し直す
+        refreshChannelInfo();
     });
     updateOverlay();
 }
@@ -241,12 +243,35 @@ void PlayerActivity::cancelPendingStart()
     pendingStart_ = 0;
 }
 
+void PlayerActivity::showChannel()
+{
+    if (!lineup_)
+        return;
+
+    const api::Channel& channel = lineup_->current();
+    overlay_->setChannel(channelTitle(channel));
+    overlay_->setTitle(channel.programPresent ? channel.programPresent->title : "");
+
+    overlay_->clearLogo();
+    info_->clearLogo();
+    auto alive = aliveToken_.watch();
+    LogoCache::shared().request(lineup_->serverUrl(), channel.displayChannelId,
+                                [this, alive, id = channel.displayChannelId](const std::string& image) {
+                                    // 取得しているあいだにチャンネルを切り替えていたら使わない
+                                    if (!*alive || lineup_->current().displayChannelId != id)
+                                        return;
+                                    overlay_->setLogo(image);
+                                    info_->setLogo(image);
+                                });
+}
+
 void PlayerActivity::openInfo()
 {
     if (!lineup_)
         return;
 
     info_->setChannel(lineup_->current());
+    info_->setStats(monitor_->statsText());
     info_->open();
     // 一覧を取得した後に番組が変わっているかもしれないので、取得し直す
     refreshChannelInfo();
@@ -256,6 +281,12 @@ void PlayerActivity::closeInfo()
 {
     info_->close();
     brls::Application::giveFocus(video_);
+}
+
+void PlayerActivity::updateInfoStats()
+{
+    if (info_->isOpen())
+        info_->setStats(monitor_->statsText());
 }
 
 void PlayerActivity::refreshChannelInfo()
@@ -276,8 +307,11 @@ void PlayerActivity::refreshChannelInfo()
             if (!*alive)
                 return;
             lineup_->updateChannel(channel);
-            // 待っているあいだにチャンネルを切り替えていたら、欄はそのチャンネルのまま
-            if (info_->isOpen() && lineup_->current().displayChannelId == channel.displayChannelId)
+            // 待っているあいだにチャンネルを切り替えていたら、表示はそのチャンネルのまま
+            if (lineup_->current().displayChannelId != channel.displayChannelId)
+                return;
+            overlay_->setTitle(channel.programPresent ? channel.programPresent->title : "");
+            if (info_->isOpen())
                 info_->setChannel(channel);
         });
     });

@@ -9,6 +9,7 @@
 #include "player/mpv_player.hpp"
 #include "view/api_error_text.hpp"
 #include "view/loading_overlay.hpp"
+#include "view/logo_cache.hpp"
 #include "view/playback_monitor.hpp"
 #include "view/player_info_panel.hpp"
 #include "view/program_text.hpp"
@@ -95,6 +96,7 @@ brls::View* VideoPlayerActivity::createContentView()
     info_->setRecorded(recorded_);
     info_->setOnClose([this] { closeInfo(); });
     root->addView(info_);
+    monitor_->setOnUpdate([this] { updateInfoStats(); });
 
     return root;
 }
@@ -110,6 +112,15 @@ void VideoPlayerActivity::onContentAvailable()
     }
 
     disableScreenDimming(true);
+
+    if (!recorded_.displayChannelId.empty())
+    {
+        auto alive = aliveToken_.watch();
+        LogoCache::shared().request(serverUrl_, recorded_.displayChannelId, [this, alive](const std::string& image) {
+            if (*alive)
+                info_->setLogo(image);
+        });
+    }
 
     // 状態の変化は VideoView の描画の途中で届くので、画面の更新は次のフレームで行う
     auto alive = aliveToken_.watch();
@@ -329,7 +340,14 @@ void VideoPlayerActivity::savePosition()
 
 void VideoPlayerActivity::openInfo()
 {
+    info_->setStats(monitor_->statsText());
     info_->open();
+}
+
+void VideoPlayerActivity::updateInfoStats()
+{
+    if (info_->isOpen())
+        info_->setStats(monitor_->statsText());
 }
 
 void VideoPlayerActivity::closeInfo()
