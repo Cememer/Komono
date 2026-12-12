@@ -15,6 +15,7 @@
 #include "view/player_activity.hpp"
 #include "view/settings_tab.hpp"
 #include "view/tab_bar.hpp"
+#include "view/video_list_tab.hpp"
 
 using namespace brls::literals;  // "..."_i18n
 
@@ -46,6 +47,7 @@ int main(int argc, char* argv[])
     }
 
     brls::Application::registerXMLView("ChannelListTab", komono::ChannelListTab::create);
+    brls::Application::registerXMLView("VideoListTab", komono::VideoListTab::create);
     brls::Application::registerXMLView("SettingsTab", komono::SettingsTab::create);
     brls::Application::registerXMLView("TabBar", komono::TabBar::create);
 

@@ -43,6 +43,7 @@ list(APPEND CMAKE_MODULE_PATH ${KOMONO_ROOT}/cmake)
 include(KomonoResources)
 include(KomonoMpv)
 include(KomonoCurl)
+include(KomonoWebp)
 
 add_subdirectory(${BOREALIS_LIBRARY} ${CMAKE_BINARY_DIR}/borealis EXCLUDE_FROM_ALL)
 
@@ -70,6 +71,7 @@ target_compile_options(komono PRIVATE -ffunction-sections -fdata-sections ${APP_
 target_link_libraries(komono PRIVATE borealis ${CMAKE_THREAD_LIBS_INIT} ${APP_PLATFORM_LIB})
 komono_link_mpv(komono)
 komono_link_curl(komono)
+komono_link_webp(komono)
 
 # リソースとパッケージ
 if (PLATFORM_DESKTOP)

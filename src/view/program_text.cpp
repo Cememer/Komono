@@ -2,6 +2,8 @@
 
 #include <fmt/format.h>
 
+#include <borealis.hpp>
+
 #include <algorithm>
 #include <ctime>
 
@@ -11,11 +13,18 @@ namespace komono
 namespace
 {
 
-std::string formatClock(std::time_t time, int utcOffsetMinutes)
+// サーバーが返した時差での日時にする
+std::tm localTime(std::time_t time, int utcOffsetMinutes)
 {
     const std::time_t local = time + static_cast<std::time_t>(utcOffsetMinutes) * 60;
     std::tm tm{};
     gmtime_r(&local, &tm);
+    return tm;
+}
+
+std::string formatClock(std::time_t time, int utcOffsetMinutes)
+{
+    const std::tm tm = localTime(time, utcOffsetMinutes);
     return fmt::format("{:02}:{:02}", tm.tm_hour, tm.tm_min);
 }
 
@@ -30,6 +39,25 @@ std::string programTime(const api::Program& program)
 {
     return fmt::format("{}〜{}", formatClock(program.startTime, program.utcOffsetMinutes),
                        formatClock(program.endTime, program.utcOffsetMinutes));
+}
+
+std::string programTimeWithLength(const api::Program& program)
+{
+    const long long minutes = (program.endTime - program.startTime + 30) / 60;
+    return fmt::format("{} ({})", programTime(program), brls::getStr("komono/videos/minutes", minutes));
+}
+
+std::string programDate(const api::Program& program)
+{
+    const std::tm tm = localTime(program.startTime, program.utcOffsetMinutes);
+    return fmt::format("{:04}/{:02}/{:02}", tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday);
+}
+
+std::string recordedChannelText(const api::RecordedProgram& recorded)
+{
+    if (recorded.channelName.empty())
+        return {};
+    return fmt::format("Ch: {} {}", recorded.channelNumber, recorded.channelName);
 }
 
 std::string singleLine(std::string text)

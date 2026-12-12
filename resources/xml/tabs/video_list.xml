@@ -1,0 +1,36 @@
+<!-- 「ビデオを見る」タブ。録画番組の行を縦に並べる -->
+<brls:Box
+    width="auto"
+    height="auto"
+    axis="column">
+
+    <brls:Label
+        id="videos/message"
+        width="auto"
+        height="auto"
+        grow="1.0"
+        horizontalAlign="center"
+        verticalAlign="center"
+        text="@i18n/komono/videos/loading" />
+
+    <brls:ScrollingFrame
+        id="videos/scroll"
+        width="auto"
+        height="auto"
+        grow="1.0"
+        visibility="gone">
+
+        <brls:Box
+            id="videos/list"
+            width="auto"
+            height="auto"
+            axis="column"
+            alignItems="stretch"
+            paddingTop="24"
+            paddingRight="@style/brls/sidebar/padding_right"
+            paddingBottom="@style/brls/sidebar/padding_bottom"
+            paddingLeft="@style/brls/sidebar/padding_right" />
+
+    </brls:ScrollingFrame>
+
+</brls:Box>
