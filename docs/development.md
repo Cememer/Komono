@@ -60,6 +60,26 @@ Komonoの `resources/` に、Borealis付属のアイコン画像とMaterial Icon
 
 HTTPSの証明書を検証するため、Switch版はLet's Encryptのルート証明書(ISRG Root X1 / X2)をビルド環境の `ca-certificates` から取り出し、romfsの `cacerts/` に1ファイルずつ同梱します(Switchのlibcurlは1つのCAファイルに入った複数の証明書を取り込めないため)。PC版はシステムのCAを使います。
 
+## GitHub Actions
+ブランチかタグをpushするたびに、Switch 1版とSwitch 2版のNROをビルドします(`.github/workflows/build.yml`)。ビルドしたNROは、GitHubの「Actions」で実行結果を開くと、下の「Artifacts」から7日間ダウンロードできます。
+
+| ファイル | 対象 |
+| --- | --- |
+| `komono-switch1.nro` | Switch 1 |
+| `komono-switch2.nro` | Switch 2 |
+
+ビルド環境のイメージはGitHubのキャッシュに残し、次から使い回します。`docker/` を変えたときやキャッシュが消えたときは、FFmpegとlibmpvからビルドし直すので時間がかかります。
+
+### リリース
+タグをpushすると、ビルドが終わったあとに、タグ名を題名、タグの本文を説明文にしたリリースを作り、2つのNROを添付します。アプリに表示されるバージョンはタグと連動しないので、先に `CMakeLists.txt` の `project(Komono VERSION ...)` を変えておいてください。
+
+```sh
+git tag -a v0.1.0 --cleanup=whitespace   # エディタで本文を書く (Markdown が使える)
+git push origin v0.1.0
+```
+
+`--cleanup=whitespace` を付けないと、`#` で始まる行(Markdownの見出し)がコメントとして消えます。付けたときは、エディタに最初から入っている `#` の案内文を自分で消してください。`-a` を付けずに作ったタグでは、コミットメッセージが説明文になります。
+
 ## FFmpeg / libmpv
 Switch 1/2 向けの FFmpeg と libmpv は、`switch` イメージの作成時に `docker/switch/pkgbuild/` の PKGBUILD でビルドし、devkitPro 配布の `switch-ffmpeg` / `switch-libmpv` と入れ替えます。`switch2` イメージでは、さらに FFmpeg だけを `docker/switch2/pkgbuild/` のもの (同じ構成に h264_viddec を足したもの) に入れ替えます。ビルドオプションは各 PKGBUILD に記録しています。
 
