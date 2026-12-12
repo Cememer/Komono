@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """実機で動いている Komono を、同じ LAN の PC から調べる。
 
-実機側の準備: データのディレクトリ (Switch では sdmc:/switch/komono) の env.txt に
-    KOMONO_DEBUG_PORT=8321
-と書いて起動する。起動したときの通知にアドレスが出る。認証はないので、調べ終わったら消す。
+実機側の準備: 設定の「開発用設定」で「デバッグ用のポートを開く」をオンにする。通知にアドレスが出る。
+認証はないので、調べ終わったらオフに戻す。
 
 使い方 (接続先は --host か環境変数 KOMONO_DEBUG_HOST で指定する):
     komono_debug.py --host 192.168.0.10 status
