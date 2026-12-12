@@ -5,6 +5,7 @@
 #include "api/konomitv_client.hpp"
 #include "net/event_source.hpp"
 #include "platform/cpu_monitor.hpp"
+#include "platform/display.hpp"
 #include "platform/platform.hpp"
 #include "player/mpv_player.hpp"
 #include "player/stats_recorder.hpp"
@@ -401,10 +402,13 @@ void PlayerActivity::updateStats()
 {
     PlayerStats stats = player_->stats();
     const FrameCounter::Rates rates = player_->takeFrameRates();
-    stats.drawnFps   = rates.drawnFps;
-    stats.uiFps      = rates.uiFps;
-    stats.lateFrames = rates.late;
-    stats.cpuUsage   = cpuMonitor_->usage();
+    stats.drawnFps        = rates.drawnFps;
+    stats.uiFps           = rates.uiFps;
+    stats.lateFrames      = rates.late;
+    stats.renderAvgMs     = rates.renderAvgMs;
+    stats.renderMaxMs     = rates.renderMaxMs;
+    stats.presentInterval = platform::presentIntervalText();
+    stats.cpuUsage        = cpuMonitor_->usage();
     if (player_->state() == PlayerState::Playing)
         recorder_->record(stats);
 

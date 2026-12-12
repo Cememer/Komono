@@ -47,8 +47,10 @@ void StatsOverlay::update(PlayerState state, const std::string& errorMessage, co
     if (state == PlayerState::Error && !errorMessage.empty())
         text += fmt::format(" ({})", errorMessage);
 
-    const std::string hwdec = (s.hwdec.empty() || s.hwdec == "no") ? "komono/player/stats_sw"_i18n : s.hwdec;
-    text += fmt::format("\n{}: {}", "komono/player/stats_decoder"_i18n, hwdec);
+    std::string decoder = (s.hwdec.empty() || s.hwdec == "no") ? "komono/player/stats_sw"_i18n : s.hwdec;
+    if (!s.decoder.empty())
+        decoder += fmt::format(" ({})", s.decoder);
+    text += fmt::format("\n{}: {}", "komono/player/stats_decoder"_i18n, decoder);
     text += fmt::format("\n{}: {} {}x{} {:.2f}fps", "komono/player/stats_video"_i18n, s.videoCodec, s.width,
                         s.height, s.fps);
     if (s.deinterlace)
@@ -60,6 +62,10 @@ void StatsOverlay::update(PlayerState state, const std::string& errorMessage, co
     text += fmt::format("\n{}: {} {:.1f}fps / UI {:.1f}fps ({}: {})", "komono/player/stats_render"_i18n,
                         "komono/player/stats_video"_i18n, s.drawnFps, s.uiFps, "komono/player/stats_late"_i18n,
                         s.lateFrames);
+    text += fmt::format("\n{}: {:.1f} / {:.1f} ms", "komono/player/stats_mpv_render"_i18n, s.renderAvgMs,
+                        s.renderMaxMs);
+    if (!s.presentInterval.empty())
+        text += fmt::format("\n{}: {} s", "komono/player/stats_present_interval"_i18n, s.presentInterval);
     if (!s.cpuUsage.empty())
         text += fmt::format("\nCPU: {} %", cpuUsageText(s.cpuUsage));
     label_->setText(text);

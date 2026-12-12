@@ -10,6 +10,7 @@ namespace komono
 struct PlayerStats
 {
     std::string hwdec;          // 使っている HW デコードの方式。"no" や空ならソフトウェアデコード
+    std::string decoder;        // 使っている FFmpeg のデコーダー (例: h264、h264_viddec)
     std::string videoCodec;     // 映像のコーデック
     long long width  = 0;       // 映像の幅
     long long height = 0;       // 映像の高さ
@@ -25,6 +26,9 @@ struct PlayerStats
     double drawnFps        = 0; // mpv が実際に描いた映像のフレームレート
     double uiFps           = 0; // UI のフレームレート (60Hz の画面なら 60 前後)
     long long lateFrames   = 0; // UI の描画が vsync に間に合わなかった回数 (直近 1 秒)
+    double renderAvgMs     = 0; // mpv が新しいフレームを描くのにかかった時間の平均 (直近 1 秒、ミリ秒)
+    double renderMaxMs     = 0; // 同じく最大
+    std::string presentInterval; // 画面に出す間隔 (例: 1/60)。分からない機種では空
     std::vector<double> cpuUsage; // コアごとの CPU の使用率 (0〜1)。測れなかったコアは負の値。PC 版は空
 };
 

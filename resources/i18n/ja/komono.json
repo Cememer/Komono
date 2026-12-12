@@ -35,7 +35,9 @@
     "stats_bitrate": "映像",
     "stats_cache": "先読み",
     "stats_render": "描画",
-    "stats_late": "遅れ"
+    "stats_late": "遅れ",
+    "stats_mpv_render": "映像の描画時間 (平均 / 最大)",
+    "stats_present_interval": "表示の間隔"
   },
   "channels": {
     "loading": "チャンネル一覧を読み込んでいます…",

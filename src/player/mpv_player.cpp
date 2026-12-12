@@ -1,5 +1,7 @@
 #include "player/mpv_player.hpp"
 
+#include <chrono>
+
 #include <mpv/client.h>
 #include <mpv/render_gl.h>
 
@@ -254,7 +256,10 @@ bool MpvPlayer::render(unsigned int fbo, int width, int height, bool force)
         {MPV_RENDER_PARAM_OPENGL_FBO, &target},
         {MPV_RENDER_PARAM_INVALID, nullptr},
     };
+    const auto start = std::chrono::steady_clock::now();
     mpv_render_context_render(render_, params);
+    if (hasFrame)
+        frames_.onRenderTime(std::chrono::steady_clock::now() - start);
     return true;
 }
 
@@ -278,6 +283,11 @@ PlayerStats MpvPlayer::stats() const
     if (!mpv_)
         return s;
     s.hwdec         = getString("hwdec-current");
+    // Switch 2 の h264_viddec のように、mpv の hwdec を通さないハードウェアデコーダーもあるので、
+    // デコーダーの名前も取る。短い名前 (decoder) がない版の mpv では説明 (decoder-desc) を使う
+    s.decoder = getString("current-tracks/video/decoder");
+    if (s.decoder.empty())
+        s.decoder = getString("current-tracks/video/decoder-desc");
     s.videoCodec    = getString("video-codec");
     s.width         = getInt("video-params/w");
     s.height        = getInt("video-params/h");

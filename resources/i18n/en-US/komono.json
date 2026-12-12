@@ -35,7 +35,9 @@
     "stats_bitrate": "video",
     "stats_cache": "Buffered",
     "stats_render": "Rendering",
-    "stats_late": "late"
+    "stats_late": "late",
+    "stats_mpv_render": "Video render time (avg / max)",
+    "stats_present_interval": "Present interval"
   },
   "channels": {
     "loading": "Loading channels…",
