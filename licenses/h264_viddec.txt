@@ -1,0 +1,3 @@
+SPDX-License-Identifier: Apache-2.0
+Copyright (c) 2026 Souldbminer
+Drako3d hardware decoder for Nintendo Switch 2

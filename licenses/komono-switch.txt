@@ -1,0 +1,4 @@
+Komono のソースコードは MIT License です。
+Switch 版の NRO は、GPLv3 の構成でビルドした FFmpeg などを静的にリンクしているため、全体が GNU General Public License version 3 の条件に従います。
+
+下に、MIT License と GPLv3 の全文を順に載せています。
