@@ -92,7 +92,12 @@
     "header_developer": "開発用設定",
     "stats_csv": "再生の統計を CSV ファイルに記録する",
     "debug_server": "デバッグ用のポートを開く",
-    "debug_server_started": "デバッグ用のポート: {}"
+    "debug_server_started": "デバッグ用のポート: {}",
+    "header_about": "このアプリについて"
+  },
+  "licenses": {
+    "title": "ライセンス",
+    "load_failed": "ライセンスを読み込めませんでした"
   },
   "api_error": {
     "network": "サーバーに繋がりません",

@@ -7,7 +7,8 @@
 namespace komono
 {
 
-// 設定タブ。サーバーの URL を入力して保存し、繋がるかを確かめる。テレビとビデオの画質と、開発用の設定も選ぶ
+// 設定タブ。サーバーの URL を入力して保存し、繋がるかを確かめる。テレビとビデオの画質と、開発用の設定も選ぶ。
+// 一番下から、組み込んだソフトウェアのライセンスを開く
 class SettingsTab : public brls::Box
 {
   public:
@@ -28,6 +29,7 @@ class SettingsTab : public brls::Box
     BRLS_BIND(brls::DetailCell, videoQualityCell_, "settings/video_quality");
     BRLS_BIND(brls::BooleanCell, statsCsvCell_, "settings/stats_csv");
     BRLS_BIND(brls::BooleanCell, debugServerCell_, "settings/debug_server");
+    BRLS_BIND(brls::DetailCell, licensesCell_, "settings/licenses");
 
     AliveToken aliveToken_;
     bool checking_ = false;

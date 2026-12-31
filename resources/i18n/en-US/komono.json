@@ -92,7 +92,12 @@
     "header_developer": "Developer settings",
     "stats_csv": "Record playback stats to a CSV file",
     "debug_server": "Open the debug port",
-    "debug_server_started": "Debug port: {}"
+    "debug_server_started": "Debug port: {}",
+    "header_about": "About"
+  },
+  "licenses": {
+    "title": "Licenses",
+    "load_failed": "Could not load the licenses"
   },
   "api_error": {
     "network": "Cannot connect to the server",

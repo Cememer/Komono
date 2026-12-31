@@ -1,4 +1,4 @@
-<!-- 設定タブ。サーバーの URL と、テレビとビデオの画質と、開発用の設定 -->
+<!-- 設定タブ。サーバーの URL と、テレビとビデオの画質と、開発用の設定と、ライセンスの表示 -->
 <brls:Box
     width="auto"
     height="auto">
@@ -48,6 +48,13 @@
 
             <brls:BooleanCell
                 id="settings/debug_server" />
+
+            <brls:Header
+                title="@i18n/komono/settings/header_about" />
+
+            <brls:DetailCell
+                id="settings/licenses"
+                title="@i18n/komono/licenses/title" />
 
         </brls:Box>
 

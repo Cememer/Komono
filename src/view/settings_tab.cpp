@@ -6,6 +6,7 @@
 #include "config/settings.hpp"
 #include "debug/debug_server.hpp"
 #include "view/api_error_text.hpp"
+#include "view/license_screen.hpp"
 #include "view/quality_menu.hpp"
 
 using namespace brls::literals;  // "..."_i18n
@@ -64,6 +65,11 @@ SettingsTab::SettingsTab()
     initQualityCell(videoQualityCell_, "komono/settings/video_quality"_i18n, api::videoQualities(),
                     &Settings::videoQuality);
     initDeveloperCells();
+
+    licensesCell_->registerClickAction([](brls::View*) {
+        openLicenseScreen();
+        return true;
+    });
 }
 
 brls::View* SettingsTab::create()
