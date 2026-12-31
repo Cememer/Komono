@@ -170,5 +170,6 @@ crash_*.txt
 Thumbs.db
 desktop.ini
 
-# Claude Code のローカル設定
+# Codex / Claude Code のローカル設定
 .claude/settings.local.json
+.codex
