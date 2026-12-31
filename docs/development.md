@@ -60,6 +60,13 @@ Komonoの `resources/` に、Borealis付属のアイコン画像とMaterial Icon
 
 HTTPSの証明書を検証するため、Switch版はLet's Encryptのルート証明書(ISRG Root X1 / X2)をビルド環境の `ca-certificates` から取り出し、romfsの `cacerts/` に1ファイルずつ同梱します(Switchのlibcurlは1つのCAファイルに入った複数の証明書を取り込めないため)。PC版はシステムのCAを使います。
 
+### ライセンスの表示
+設定画面の一番下の「ライセンス」では、アプリに組み込んだソフトウェアの一覧と、ライセンスの原文を読めます。原文はconfigureのときに `cmake/KomonoLicenses.cmake` の一覧に従って集め、リソースの `licenses/` に入れます。一覧はSwitch 1版・Switch 2版・PC版で異なります。
+
+原文は、サブモジュールやビルド環境に入っているものを使います。どちらにも付いていないものだけを、配布元から写してリポジトリの `licenses/` に置いています。原文のファイルが見つからないとconfigureが止まります。
+
+リンクするライブラリを足したり外したりしたときは、`cmake/KomonoLicenses.cmake` の一覧も直してください。一覧に書き忘れても、エラーにはなりません。
+
 ## GitHub Actions
 ブランチかタグをpushするたびに、Switch 1版とSwitch 2版のNROをビルドします(`.github/workflows/build.yml`)。ビルドしたNROは、GitHubの「Actions」で実行結果を開くと、下の「Artifacts」から7日間ダウンロードできます。
 

@@ -8,6 +8,8 @@ Komono: [KonomiTV](https://github.com/tsukumijima/KonomiTV)のクライアント
 
 FFmpeg / libmpvは、Switch 1/2向けではGPL構成でビルドする(FFmpegは`--enable-gpl --enable-version3`、TLSはmbedTLS)。静的リンクするSwitch版のNROは全体がGPLv3になるため、一緒にリンクするライブラリはGPLv3と両立するものを選ぶ。他プラットフォーム向けのビルド構成は別途決める。
 
+使用ライブラリのライセンス表示は自動では反映されない。リンクするライブラリを足したり外したりした時は、`cmake/KomonoLicenses.cmake` の一覧も更新する。
+
 KonomiTVにはブラウザ版同様SSL/httpsでアクセスする。
 
 ## Git / Commit

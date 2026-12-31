@@ -99,6 +99,8 @@ Komono は個人が開発する非公式のアプリで、KonomiTV の開発者�
 
 ただし、Switch 版は、GPLv3でビルドしたFFmpegなどを静的にリンクするため、全体がGPLv3の条件に従います。
 
+組み込んでいるソフトウェアの一覧とライセンスの原文は、アプリの「設定」の一番下にある「ライセンス」で読めます。
+
 ## 謝辞
 - [tsukumijima/KonomiTV](https://github.com/tsukumijima/KonomiTV): 本家様。画面の文言や操作感も参考にしています
 - [XITRIX/borealis](https://github.com/XITRIX/borealis) と、その元の [xfangfang/borealis](https://github.com/xfangfang/borealis)、[natinusala/borealis](https://github.com/natinusala/borealis): Switch Like な UIライブラリ
